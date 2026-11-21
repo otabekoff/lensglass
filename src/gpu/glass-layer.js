@@ -104,14 +104,14 @@ export class GlassLayer {
     if (this.items.size >= MAX_SHAPES) throw new Error(`GlassLayer: at most ${MAX_SHAPES} glass shapes`);
     const item = {
       kind: 'el', el, radius: o.radius, tint: o.tint || null, interactive: o.interactive ?? true,
-      pressScale: o.pressScale ?? 1.06, press: new Spring(0, 420, 16), appear: new Spring(o.hidden ? 0 : 1, 120, 20),
+      pressScale: o.pressScale ?? 1.06, hoverGlow: o.hoverGlow ?? 0.25, press: new Spring(0, 420, 16), appear: new Spring(o.hidden ? 0 : 1, 120, 20),
       tone: new ToneTracker(), px: 0, py: 0, rect: null, _r: null,
     };
     el.classList.add('lg-bound');
     if (item.interactive) {
-      item.down = e => { item.press.t = 1; this._setPtr(item, e); };
-      item.move = e => this._setPtr(item, e);
-      item.up = () => { item.press.t = 0; };
+      item.down = e => { if (e.button > 0) return; item.press.t = 1; this._setPtr(item, e); };
+      item.move = e => { this._setPtr(item, e); if (item.press.t === 0 && e.pointerType === 'mouse') item.press.t = item.hoverGlow; };
+      item.up = e => { item.press.t = e?.type === 'pointerup' && e.pointerType === 'mouse' ? item.hoverGlow : 0; };
       el.addEventListener('pointerdown', item.down);
       el.addEventListener('pointermove', item.move);
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, item.up);

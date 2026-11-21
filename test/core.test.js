@@ -89,8 +89,16 @@ test('ToneTracker: hysteresis avoids flicker around mid-grey', () => {
 
 test('ToneTracker: large glass needs more contrast to flip', () => {
   const small = new ToneTracker(), large = new ToneTracker({ large: true });
+  small.update(0.9, 1); large.update(0.9, 1);          // both start light
   small.update(0.4, 1); large.update(0.4, 1);
   assert.equal(small.target, 1); assert.equal(large.target, 0);
+});
+
+test('ToneTracker: first reading sets the tone instantly (no light flash on dark pages)', () => {
+  const t = new ToneTracker();
+  assert.equal(t.update(0.05, 0.001), 1, 'dark immediately, even with a tiny dt');
+  const u = new ToneTracker();
+  assert.equal(u.update(0.95, 0.001), 0);
 });
 
 test('Spring converges to its target', () => {

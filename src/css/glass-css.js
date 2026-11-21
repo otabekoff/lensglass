@@ -153,14 +153,19 @@ export class CssGlass {
       this._t = setTimeout(() => { this._t = 0; this._rebuild(); }, 80);
     });
     this._ro.observe(el);
+    this._gen = 0;
     if (this.o.tone === 'auto' || typeof this.o.tone === 'function') { autoTone.add(this); kickTone(); }
     else el.dataset.lgTone = this.o.tone;
     this._apply();
+    // decide the tone synchronously so the first painted frame is already right
+    if (autoTone.has(this)) this._updateTone(1);
   }
 
   update(o = {}) {
-    Object.assign(this.o, o);
-    if (o.preset || o.params) this.params = resolveParams(this.o.preset || 'regular', { ...this.params, ...o.params });
+    // keep the caller's own overrides; a new preset must not be masked by the old resolved values
+    const params = { ...this.o.params, ...o.params };
+    Object.assign(this.o, o, { params });
+    if (o.preset || o.params) this.params = resolveParams(this.o.preset || 'regular', params);
     this._apply();
     kickTone();
   }
@@ -211,11 +216,14 @@ export class CssGlass {
       const cs = getComputedStyle(el);
       const rr = cs.borderTopLeftRadius;
       const r = this.o.radius ?? (rr.endsWith('%') ? parseFloat(rr) / 100 * Math.min(w, h) : parseFloat(rr) || 0);
-      const f = buildFilter(this.id, w, h, Math.min(r, w / 2, h / 2), p);
-      this.filter?.remove();
+      // new id per build, old filter removed only after the new one is in use: no blank frame
+      const id = `${this.id}-${++this._gen}`;
+      const f = buildFilter(id, w, h, Math.min(r, w / 2, h / 2), p);
       ensureDefs().appendChild(f);
+      const old = this.filter;
       this.filter = f;
-      bf = `blur(${frost.toFixed(1)}px) url(#${this.id}) ${tail}`;
+      if (old) requestAnimationFrame(() => requestAnimationFrame(() => old.remove()));
+      bf = `blur(${frost.toFixed(1)}px) url(#${id}) ${tail}`;
     } else {
       // fallback engines: frost a bit more since there is no lensing
       bf = `blur(${(frost * 1.6 + 2).toFixed(1)}px) ${tail}`;
@@ -243,7 +251,7 @@ export class CssGlass {
       el.style.setProperty('--lg-px', `${e.clientX - b.left}px`);
       el.style.setProperty('--lg-py', `${e.clientY - b.top}px`);
     };
-    this._down = e => { pos(e); el.classList.add('lg-pressed'); };
+    this._down = e => { if (e.button > 0) return; pos(e); el.classList.add('lg-pressed'); };
     this._move = pos;
     this._up = () => el.classList.remove('lg-pressed');
     el.addEventListener('pointerdown', this._down);

@@ -104,11 +104,17 @@ export function luma255(r, g, b) {
  */
 export class ToneTracker {
   constructor({ large = false, initial = 0 } = {}) {
-    this.large = large; this.target = initial; this.value = initial;
+    this.large = large; this.target = initial; this.value = initial; this.primed = false;
   }
   /** @param L background luminance 0..1 @param dt seconds → returns dark amount 0..1 */
   update(L, dt) {
     const lo = this.large ? 0.35 : 0.45, hi = this.large ? 0.65 : 0.55;
+    if (!this.primed) {
+      // first reading: no hysteresis and no animation, so glass never starts in the wrong tone
+      this.primed = true;
+      this.target = this.value = L < 0.5 ? 1 : 0;
+      return this.value;
+    }
     if (this.target < 0.5 && L < lo) this.target = 1;
     else if (this.target >= 0.5 && L > hi) this.target = 0;
     this.value += (this.target - this.value) * Math.min(1, dt * (this.large ? 3 : 9));

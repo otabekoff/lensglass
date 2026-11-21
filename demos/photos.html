@@ -28,8 +28,50 @@
   .scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; }
   .scroll::-webkit-scrollbar { display: none; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 0 0 190px; }
-  .grid img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #e5e5ea; cursor: pointer; }
-  .grid .wide { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; height: 100%; }
+  .grid { transition: opacity .2s; }
+  .ph { position: relative; display: block; aspect-ratio: 1; padding: 0; background: #e5e5ea; overflow: hidden; }
+  .ph img { width: 100%; height: 100%; object-fit: cover; transition: scale .25s; }
+  .ph.wide { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+  .ph.fav::before { content: "♥"; position: absolute; left: 6px; bottom: 4px; color: #fff; font-size: 13px; text-shadow: 0 1px 3px #0008; z-index: 1; }
+  .selecting .ph::after { content: ""; position: absolute; right: 6px; bottom: 6px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 1px 3px #0006; }
+  .selecting .ph.sel img { scale: .9; }
+  .selecting .ph.sel::after { background: #0a84ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat; }
+  .selbar { position: absolute; left: 21px; right: 21px; bottom: 34px; z-index: 7; height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; transition: opacity .25s, translate .4s cubic-bezier(.3,1.3,.4,1); }
+  .selbar.off { opacity: 0; translate: 0 20px; pointer-events: none; }
+  .selbar button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+  .selbar button svg { width: 22px; height: 22px; }
+  .selbar button:disabled { opacity: .35; }
+  .selbar b { font-size: 15px; }
+  .hide-bottom .segment, .hide-bottom .tabbar, .hide-bottom #search { opacity: 0; pointer-events: none; translate: 0 20px; }
+  .segment, .tabbar, #search { transition: opacity .25s, translate .4s cubic-bezier(.3,1.3,.4,1); }
+  .collections { padding: 120px 16px 200px; display: none; }
+  .collections.on { display: block; }
+  .collections h3 { font-size: 22px; margin: 18px 4px 10px; letter-spacing: -.01em; }
+  .albums { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .alb { text-align: left; }
+  .alb img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; display: block; }
+  .alb b { display: block; font-size: 15px; margin-top: 6px; font-weight: 600; }
+  .alb span { font-size: 13px; color: #8e8e93; }
+  .searchv { position: absolute; inset: 0; z-index: 8; background: #fff; padding: 64px 0 0; display: none; }
+  .searchv.on { display: block; animation: sv-in .3s ease; }
+  @keyframes sv-in { from { opacity: 0; } }
+  .searchv h1 { margin: 0 20px 12px; font: 700 34px/1.1 -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.02em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 14px; }
+  .chips button { height: 34px; padding: 0 14px; border-radius: 17px; background: #f2f2f7; font-size: 14px; font-weight: 500; }
+  .sres { position: absolute; top: 160px; left: 0; right: 0; bottom: 0; overflow: auto; }
+  .sres .grid { padding-bottom: 120px; }
+  .sres .none { text-align: center; color: #8e8e93; padding: 40px; }
+  .sfield { position: absolute; left: 16px; right: 16px; bottom: 34px; display: flex; gap: 10px; z-index: 9; }
+  .sfield label { flex: 1; height: 52px; border-radius: 26px; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+  .sfield svg { width: 18px; height: 18px; opacity: .6; flex: none; }
+  .sfield input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 17px; color: inherit; }
+  .sfield .x { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .sfield .x svg { width: 20px; height: 20px; opacity: 1; }
+  .filters { position: absolute; left: 16px; right: 16px; bottom: 100px; height: 44px; border-radius: 22px; display: flex; gap: 4px; padding: 4px; z-index: 2; overflow-x: auto; scrollbar-width: none; transition: opacity .25s, translate .35s cubic-bezier(.3,1.3,.4,1); }
+  .filters.off { opacity: 0; translate: 0 14px; pointer-events: none; }
+  .filters button { flex: 1; height: 36px; border-radius: 18px; font-size: 13px; font-weight: 600; white-space: nowrap; padding: 0 10px; }
+  .filters button.on { background: rgb(var(--lg-fg) / .18); }
+  .viewer > img { touch-action: pan-y; }
   .count { text-align: center; color: #8e8e93; font-size: 13px; padding: 16px 0 0; }
   .scrim { position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(to bottom, rgb(0 0 0 / .55), rgb(0 0 0 / .2) 60%, transparent); z-index: 5; pointer-events: none; }
   .title { position: absolute; top: 58px; left: 20px; z-index: 6; color: #fff; pointer-events: none; }
@@ -86,12 +128,12 @@
         <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" stroke="#fff" stroke-opacity=".4" fill="none"/><rect x="2" y="2" width="18" height="9" rx="2.4" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="#fff" fill-opacity=".4"/></svg>
       </span></div>
 
-      <div class="scroll" id="scroll"><div class="grid" id="grid"></div><div class="count">12,384 Photos, 412 Videos</div></div>
+      <div class="scroll" id="scroll"><div class="grid" id="grid"></div><div class="count" id="count"></div><div class="collections" id="collections"></div></div>
       <div class="scrim"></div>
-      <div class="title"><h1>Library</h1><small>Nov 2026</small></div>
+      <div class="title"><h1 id="title">Library</h1><small id="subtitle">Nov 2026</small></div>
       <div class="top-actions">
         <button class="chip" id="select">Select</button>
-        <button class="round" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
+        <button class="round" aria-label="More" id="moreBtn"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
       </div>
 
       <div class="segment" id="segment"><span class="knob" id="knob"></span><button>Years</button><button>Months</button><button>Days</button><button class="on">All</button></div>
@@ -101,19 +143,23 @@
       </nav>
       <button class="search" id="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.3" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
 
+      <div class="selbar off" id="selbar"><button id="selShare" aria-label="Share selected" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11v8.5h12V11" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="selCount">Select Items</b><button id="selDelete" aria-label="Delete selected" disabled><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M6.5 7l1 13h9l1-13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="searchv" id="searchv"><h1>Search</h1><div class="chips" id="chips"></div><div class="sres" id="sres"></div>
+        <div class="sfield"><label id="sLabel"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><input id="sInput" placeholder="Places, Things, Seasons…" autocomplete="off"></label><button class="x" id="sClose" aria-label="Close search"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div></div>
       <div class="viewer" id="viewer">
         <img id="vImg" alt="">
         <div class="v-top">
           <button class="round" id="vBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="v-title"><b id="vDate">21 November</b><small id="vTime">9:41 AM</small></div>
-          <button class="round" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
+          <button class="round" aria-label="More" id="vMore"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
         </div>
+        <div class="filters off" id="filters"><button data-f="Original" class="on">Original</button><button data-f="Vivid">Vivid</button><button data-f="Warm">Warm</button><button data-f="Cool">Cool</button><button data-f="Mono">Mono</button><button data-f="Noir">Noir</button></div>
         <div class="v-bar" id="vBar">
-          <button aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11v8.5h12V11" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button aria-label="Share" id="vShare"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11v8.5h12V11" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button aria-label="Favourite" id="like"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.4 4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></button>
-          <button aria-label="Info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.4" fill="currentColor"/></svg></button>
-          <button aria-label="Edit"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="8" cy="17" r="2.4" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
-          <button aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M6.5 7l1 13h9l1-13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button aria-label="Info" id="vInfo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.4" fill="currentColor"/></svg></button>
+          <button aria-label="Edit" id="vEdit"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="8" cy="17" r="2.4" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+          <button aria-label="Delete" id="vDelete"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M6.5 7l1 13h9l1-13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>
       <div class="home"></div>
@@ -134,37 +180,185 @@
 
 <script type="module">
   import { applyGlass } from '../src/index.js';
-  const $ = s => document.querySelector(s);
+  import { menu, actionSheet, popover, toast } from './shared/ui.js';
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const screen = $('#screen');
 
-  const IDS = [1015, 1016, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1031, 1032, 1033, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070, 1071, 1072, 1073, 1074];
-  $('#grid').innerHTML = IDS.map((id, i) => `<img ${i % 13 === 4 ? 'class="wide" ' : ''}src="https://picsum.photos/id/${id}/400/400" data-id="${id}" alt="" loading="lazy">`).join('');
+  // ------------------------------------------------------------------ library data (picsum ids with a few searchable tags)
+  const TAGS = { 1015: 'river mountain', 1016: 'canyon mountain', 1018: 'mountain', 1019: 'beach sea', 1020: 'mountain snow', 1021: 'fog forest', 1022: 'night sky', 1023: 'person', 1024: 'animal bird', 1025: 'animal dog', 1026: 'city', 1027: 'person', 1028: 'forest', 1029: 'city night', 1031: 'city', 1032: 'city', 1033: 'flower', 1035: 'waterfall', 1036: 'mountain snow', 1037: 'forest', 1038: 'sea', 1039: 'waterfall forest', 1040: 'city', 1041: 'sea', 1042: 'sea', 1043: 'mountain forest', 1044: 'forest', 1045: 'sea', 1047: 'city', 1048: 'city', 1049: 'sea', 1050: 'sea night', 1051: 'forest', 1052: 'city', 1053: 'beach', 1054: 'city', 1055: 'city', 1056: 'beach', 1057: 'mountain', 1058: 'city', 1059: 'food', 1060: 'coffee food', 1061: 'road', 1062: 'animal dog', 1063: 'beach', 1064: 'person', 1065: 'person', 1066: 'person', 1067: 'city', 1068: 'beach', 1069: 'sea animal', 1070: 'forest', 1071: 'car', 1072: 'mountain', 1073: 'book', 1074: 'animal' };
+  let IDS = Object.keys(TAGS).map(Number);
+  const favs = new Set([1015, 1035, 1069]);
+  const state = { cols: 3, selecting: false, sel: new Set(), onlyFav: false, newest: true, tab: 'Library' };
+
+  const grid = $('#grid');
+  function renderGrid() {
+    let list = state.onlyFav ? IDS.filter(i => favs.has(i)) : IDS.slice();
+    if (!state.newest) list.reverse();
+    grid.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
+    grid.innerHTML = list.map((id, i) => `<button class="ph${state.cols === 3 && i % 13 === 4 ? ' wide' : ''}${favs.has(id) ? ' fav' : ''}${state.sel.has(id) ? ' sel' : ''}" data-id="${id}" aria-label="Photo"><img src="https://picsum.photos/id/${id}/400/400" alt="" loading="lazy"></button>`).join('');
+    $('#count').textContent = state.onlyFav ? `${list.length} Favorites` : `${list.length * 221 + 13} Photos, 412 Videos`;
+  }
+  renderGrid();
   $('#scroll').scrollTop = 120;
 
-  // regular glass for controls over the grid; clear glass in the viewer (media-rich background)
-  for (const id of ['#select', '.top-actions .round', '#segment', '#tabbar', '#search']) applyGlass($(id), { tone: 'light' });
-  for (const el of document.querySelectorAll('.v-top .round, .v-title')) applyGlass(el, { preset: 'clear', tone: 'dark' });
+  // ------------------------------------------------------------------ glass
+  for (const sel of ['#select', '#moreBtn', '#segment', '#tabbar', '#search']) applyGlass($(sel), { tone: 'light' });
+  applyGlass($('#selbar'), { tone: 'light', interactive: false });
+  applyGlass($('#sLabel'), { tone: 'light', interactive: false, params: { veil: 0.4 } });
+  applyGlass($('#sClose'), { tone: 'light' });
+  for (const el of $$('.v-top .round, .v-title')) applyGlass(el, { preset: 'clear', tone: 'dark' });
   applyGlass($('#vBar'), { preset: 'clear', tone: 'dark', interactive: false });
+  applyGlass($('#filters'), { preset: 'clear', tone: 'dark', interactive: false });
 
-  // segmented control: the selection pill slides between options
+  // ------------------------------------------------------------------ segmented control: grid density
   const seg = $('#segment'), knob = $('#knob');
   const place = b => { knob.style.left = `${b.offsetLeft}px`; knob.style.width = `${b.offsetWidth}px`; };
-  seg.onclick = e => { const b = e.target.closest('button'); if (!b) return; seg.querySelector('.on')?.classList.remove('on'); b.classList.add('on'); place(b); };
+  seg.onclick = e => {
+    const b = e.target.closest?.('button'); if (!b) return;
+    seg.querySelector('.on')?.classList.remove('on'); b.classList.add('on'); place(b);
+    state.cols = { Years: 6, Months: 5, Days: 4, All: 3 }[b.textContent];
+    grid.style.opacity = 0; setTimeout(() => { renderGrid(); grid.style.opacity = 1; }, 150);
+    $('#subtitle').textContent = { Years: '2019 – 2026', Months: 'This Year', Days: 'November', All: 'Nov 2026' }[b.textContent];
+  };
   requestAnimationFrame(() => place(seg.querySelector('.on')));
 
-  document.querySelectorAll('.tab').forEach(t => t.onclick = () => { $('.tab.sel').classList.remove('sel'); t.classList.add('sel'); });
-  $('#select').onclick = e => (e.currentTarget.textContent = e.currentTarget.textContent === 'Select' ? 'Cancel' : 'Select');
-
-  // viewer
-  const viewer = $('#viewer');
-  $('#grid').onclick = e => {
-    const im = e.target.closest('img'); if (!im) return;
-    $('#vImg').src = `https://picsum.photos/id/${im.dataset.id}/800/1700`;
-    const d = new Date(2026, 10, 21 - (IDS.indexOf(+im.dataset.id) % 28));
-    $('#vDate').textContent = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-    viewer.classList.add('open');
+  // ------------------------------------------------------------------ tabs: Library / Collections
+  const COLLECTIONS = [['Favorites', 1015, () => favs.size], ['Recents', 1043, () => IDS.length], ['Trips', 1036, () => 18], ['Pets', 1025, () => 9], ['Food', 1060, () => 7], ['Screenshots', 1048, () => 31]];
+  function setTab(t) {
+    state.tab = t;
+    $$('.tab').forEach(x => x.classList.toggle('sel', x.textContent.trim() === t));
+    const lib = t === 'Library';
+    grid.hidden = !lib; $('#count').hidden = !lib; $('#collections').classList.toggle('on', !lib);
+    seg.style.display = lib ? '' : 'none';
+    $('#select').style.display = lib ? '' : 'none';
+    $('#title').textContent = t; $('#subtitle').textContent = lib ? 'Nov 2026' : `${COLLECTIONS.length} albums`;
+    if (!lib) $('#collections').innerHTML = `<h3>Albums</h3><div class="albums">${COLLECTIONS.map(([n, id, c], i) => `<button class="alb" data-c="${i}"><img src="https://picsum.photos/id/${id}/300/300" alt=""><b>${n}</b><span>${c()}</span></button>`).join('')}</div>`;
+    $('#scroll').scrollTop = 0;
+  }
+  $$('.tab').forEach(t => t.onclick = () => setTab(t.textContent.trim()));
+  $('#collections').onclick = e => {
+    const a = e.target.closest?.('[data-c]'); if (!a) return;
+    const k = +a.dataset.c;
+    setTab('Library');
+    if (k === 0) { state.onlyFav = true; renderGrid(); $('#title').textContent = 'Favorites'; } else toast(`${COLLECTIONS[k][0]} opened in Library`, { container: screen, icon: 'info' });
   };
-  $('#vBack').onclick = () => viewer.classList.remove('open');
-  $('#like').onclick = e => { const b = e.currentTarget; b.classList.toggle('liked'); b.querySelector('path').setAttribute('fill', b.classList.contains('liked') ? 'currentColor' : 'none'); };
+
+  // ------------------------------------------------------------------ select mode
+  function setSelecting(on) {
+    state.selecting = on; state.sel.clear();
+    screen.classList.toggle('selecting', on); screen.classList.toggle('hide-bottom', on);
+    $('#selbar').classList.toggle('off', !on);
+    $('#select').textContent = on ? 'Cancel' : 'Select';
+    updateSel(); renderGrid();
+  }
+  function updateSel() {
+    const n = state.sel.size;
+    $('#selCount').textContent = n ? `${n} Photo${n > 1 ? 's' : ''} Selected` : 'Select Items';
+    $('#selShare').disabled = $('#selDelete').disabled = !n;
+    if (state.selecting) $('#title').textContent = n ? `${n} Selected` : 'Select Items';
+    else if (state.tab === 'Library' && !state.onlyFav) $('#title').textContent = 'Library';
+  }
+  $('#select').onclick = () => setSelecting(!state.selecting);
+  $('#selDelete').onclick = async () => {
+    const n = state.sel.size;
+    const r = await actionSheet({ title: `${n} photo${n > 1 ? 's' : ''} will be deleted from all your devices.`, actions: [{ label: `Delete ${n} Photo${n > 1 ? 's' : ''}`, role: 'destructive' }, { label: 'Cancel', role: 'cancel' }], container: screen });
+    if (!r) return;
+    IDS = IDS.filter(i => !state.sel.has(i)); setSelecting(false); toast(`Deleted ${n} photo${n > 1 ? 's' : ''}`, { container: screen, icon: 'trash' });
+  };
+  $('#selShare').onclick = () => shareSheet(`${state.sel.size} Photos Selected`);
+
+  // ------------------------------------------------------------------ "…" menu (iOS style)
+  $('#moreBtn').onclick = e => {
+    e.stopPropagation();
+    menu($('#moreBtn'), [
+      { header: 'Sort By' },
+      { label: 'Recently Added', checked: state.newest, action: () => { state.newest = true; renderGrid(); } },
+      { label: 'Date Captured', checked: !state.newest, action: () => { state.newest = false; renderGrid(); } },
+      '-', { header: 'Filter' },
+      { label: 'All Items', checked: !state.onlyFav, action: () => { state.onlyFav = false; $('#title').textContent = 'Library'; renderGrid(); } },
+      { label: 'Favorites', checked: state.onlyFav, icon: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.4 4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="currentColor"/></svg>', action: () => { state.onlyFav = true; $('#title').textContent = 'Favorites'; renderGrid(); } },
+    ], { style: 'ios', align: 'end', container: screen });
+  };
+
+  // ------------------------------------------------------------------ search (field at the bottom, iOS 26)
+  const TAGLIST = ['mountain', 'sea', 'city', 'forest', 'animal', 'night', 'beach', 'food', 'person', 'waterfall'];
+  $('#chips').innerHTML = TAGLIST.map(t => `<button data-t="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('');
+  function runSearch(q) {
+    q = q.trim().toLowerCase();
+    const hits = q ? IDS.filter(i => TAGS[i].includes(q)) : [];
+    $('#sres').innerHTML = !q ? '<div class="none">Try “mountain”, “sea” or “city”.</div>' : hits.length ? `<div class="grid" style="grid-template-columns:repeat(3,1fr)">${hits.map(id => `<button class="ph" data-id="${id}"><img src="https://picsum.photos/id/${id}/300/300" alt=""></button>`).join('')}</div>` : `<div class="none">No results for “${q}”</div>`;
+  }
+  $('#search').onclick = () => { $('#searchv').classList.add('on'); $('#sInput').value = ''; runSearch(''); setTimeout(() => $('#sInput').focus(), 50); };
+  $('#sClose').onclick = () => $('#searchv').classList.remove('on');
+  $('#sInput').oninput = e => runSearch(e.target.value);
+  $('#chips').onclick = e => { const b = e.target.closest?.('[data-t]'); if (b) { $('#sInput').value = b.textContent; runSearch(b.dataset.t); } };
+  $('#sres').onclick = e => { const p = e.target.closest?.('.ph'); if (p) openViewer(+p.dataset.id); };
+
+  // ------------------------------------------------------------------ grid taps
+  grid.onclick = e => {
+    const p = e.target.closest?.('.ph'); if (!p) return;
+    const id = +p.dataset.id;
+    if (state.selecting) { state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id); p.classList.toggle('sel'); return updateSel(); }
+    openViewer(id);
+  };
+  grid.addEventListener('contextmenu', e => {
+    const p = e.target.closest?.('.ph'); if (!p) return; e.preventDefault();
+    const id = +p.dataset.id, r = screen.getBoundingClientRect();
+    menu(null, [{ label: 'Share', action: () => shareSheet('1 Photo') }, { label: favs.has(id) ? 'Unfavorite' : 'Favorite', action: () => { favs.has(id) ? favs.delete(id) : favs.add(id); renderGrid(); } }, { label: 'Copy', action: () => toast('Copied', { container: screen }) }, '-', { label: 'Delete', danger: true, action: () => deleteOne(id) }],
+      { style: 'ios', at: { x: (e.clientX - r.left) / zoom() - 20, y: (e.clientY - r.top) / zoom() }, container: screen });
+  });
+  const zoom = () => parseFloat(getComputedStyle($('.phone')).zoom) || 1;
+
+  // ------------------------------------------------------------------ viewer
+  const viewer = $('#viewer'), vImg = $('#vImg');
+  let cur = null;
+  const list = () => (state.onlyFav ? IDS.filter(i => favs.has(i)) : IDS);
+  function openViewer(id) {
+    cur = id;
+    vImg.src = `https://picsum.photos/id/${id}/800/1700`;
+    vImg.style.filter = '';
+    $$('#filters button').forEach(b => b.classList.toggle('on', b.dataset.f === 'Original'));
+    const d = new Date(2026, 10, 21 - (IDS.indexOf(id) % 28));
+    $('#vDate').textContent = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+    $('#vTime').textContent = `${8 + (id % 12)}:${String(id % 60).padStart(2, '0')} ${id % 2 ? 'AM' : 'PM'}`;
+    setLike();
+    viewer.classList.add('open');
+  }
+  const step = d => { const l = list(); const i = l.indexOf(cur); if (i < 0) return; openViewer(l[(i + d + l.length) % l.length]); };
+  const closeViewer = () => { viewer.classList.remove('open'); $('#filters').classList.add('off'); };
+  function setLike() { const b = $('#like'), on = favs.has(cur); b.classList.toggle('liked', on); b.querySelector('path').setAttribute('fill', on ? 'currentColor' : 'none'); }
+  $('#vBack').onclick = closeViewer;
+  $('#like').onclick = () => { favs.has(cur) ? favs.delete(cur) : favs.add(cur); setLike(); renderGrid(); if (favs.has(cur)) toast('Added to Favorites', { container: screen, icon: 'heart' }); };
+  $('#vShare').onclick = () => shareSheet('1 Photo');
+  $('#vInfo').onclick = e => { e.stopPropagation(); popover($('#vInfo'), `<b style="font-size:15px">${$('#vDate').textContent} 2026</b><div style="font-size:13px;opacity:.75;margin:2px 0 10px">${$('#vTime').textContent} · IMG_${4000 + cur}.HEIC</div><div style="font-size:13px;display:grid;gap:6px"><div>📷 Main Camera — 24 mm ƒ1.78</div><div>12 MP · 4032 × 3024 · 2.4 MB</div><div>ISO 64 · 1/850 s · 0 ev</div><div>Tags: ${TAGS[cur]}</div></div>`, { container: screen, width: 270, glass: { veil: 0.6 }, tone: 'dark' }); };
+  const FILTER_CSS = { Original: '', Vivid: 'saturate(1.6) contrast(1.05)', Warm: 'sepia(.3) saturate(1.3) hue-rotate(-10deg)', Cool: 'saturate(1.1) hue-rotate(15deg) brightness(1.05)', Mono: 'grayscale(1)', Noir: 'grayscale(1) contrast(1.5) brightness(.9)' };
+  $('#vEdit').onclick = () => { const on = $('#filters').classList.toggle('off'); $('#vEdit').classList.toggle('liked', !on); };
+  $('#filters').onclick = e => { const b = e.target.closest?.('[data-f]'); if (!b) return; $$('#filters button').forEach(x => x.classList.toggle('on', x === b)); vImg.style.filter = FILTER_CSS[b.dataset.f]; };
+  async function deleteOne(id) {
+    const r = await actionSheet({ title: 'This photo will be deleted from all your devices.', actions: [{ label: 'Delete Photo', role: 'destructive' }, { label: 'Cancel', role: 'cancel' }], container: screen });
+    if (!r) return;
+    IDS = IDS.filter(i => i !== id); favs.delete(id); closeViewer(); renderGrid(); toast('Photo deleted', { container: screen, icon: 'trash' });
+  }
+  $('#vDelete').onclick = () => deleteOne(cur);
+  $('#vMore').onclick = e => { e.stopPropagation(); menu($('#vMore'), [{ label: 'Copy', action: () => toast('Copied', { container: screen }) }, { label: 'Duplicate', action: () => { IDS.splice(IDS.indexOf(cur) + 1, 0, cur); renderGrid(); toast('Duplicated', { container: screen }); } }, { label: 'Slideshow', action: slideshow }, '-', { label: 'Hide', action: () => { IDS = IDS.filter(i => i !== cur); closeViewer(); renderGrid(); toast('Photo hidden', { container: screen, icon: 'info' }); } }], { style: 'ios', align: 'end', container: screen, tone: 'dark' }); };
+  let show = null;
+  function slideshow() { clearInterval(show); show = setInterval(() => (viewer.classList.contains('open') ? step(1) : clearInterval(show)), 2200); toast('Slideshow · tap Back to stop', { container: screen, icon: 'info', tone: 'dark' }); }
+  // swipe + keys
+  let sx = null;
+  vImg.addEventListener('pointerdown', e => { sx = e.clientX; });
+  vImg.addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); });
+  addEventListener('keydown', e => {
+    if (!viewer.classList.contains('open')) return;
+    if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Escape') closeViewer();
+  });
+
+  function shareSheet(title) {
+    const ico = (c, p) => ({ color: c, icon: `<svg viewBox="0 0 24 24">${p}</svg>` });
+    actionSheet({ title, container: screen,
+      share: [{ label: 'AirDrop', ...ico('#0a84ff', '<circle cx="12" cy="12" r="2.2" fill="#fff"/><path d="M8.2 15.8a5.4 5.4 0 1 1 7.6 0M5.4 18.6a9.4 9.4 0 1 1 13.2 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>') }, { label: 'Messages', ...ico('#30d158', '<path d="M12 4c-5 0-9 3.2-9 7.2 0 2.3 1.3 4.3 3.4 5.6-.2 1.2-.8 2.3-1.7 3 1.7.1 3.2-.5 4.3-1.5 1 .3 2 .4 3 .4 5 0 9-3.2 9-7.2S17 4 12 4Z" fill="#fff"/>') }, { label: 'Mail', ...ico('#0a84ff', '<rect x="3" y="6" width="18" height="12" rx="2" fill="#fff"/><path d="m4 7 8 6 8-6" stroke="#0a84ff" stroke-width="1.6" fill="none"/>') }, { label: 'Notes', ...ico('#ffd60a', '<path d="M6 7h12M6 11h12M6 15h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>') }],
+      actions: [{ label: 'Copy' }, { label: 'Add to Album' }, { label: 'Save to Files' }, { label: 'Cancel', role: 'cancel' }] }).then(r => { if (r) toast(r === 'Copy' ? 'Copied' : `Shared with ${r}`, { container: screen }); if (state.selecting && r) setSelecting(false); });
+  }
 </script>
+
 </body>
 </html>
