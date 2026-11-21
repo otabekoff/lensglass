@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glass Lab</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="overlay"></div>
+
+  <aside id="panel">
+    <header>
+      <strong>Liquid Glass Lab</strong>
+      <span id="fps"></span>
+      <button id="collapse" title="Hide panel">–</button>
+    </header>
+    <div id="panel-body">
+      <section class="row-grid">
+        <label>Surface <select id="scene"></select></label>
+        <label>Layout <select id="layout"></select></label>
+        <label>Variant <select id="variant"><option value="0">Regular</option><option value="1">Clear</option></select></label>
+        <label>Light <select id="lightMode">
+          <option value="pointer">Follow pointer</option>
+          <option value="auto">Animate (gyro sim)</option>
+          <option value="fixed">Fixed angle</option>
+          <option value="device">Device motion</option>
+        </select></label>
+        <label>Debug <select id="debug">
+          <option value="0">Off</option><option value="1">SDF</option><option value="2">Normals</option>
+          <option value="3">Refraction offset</option><option value="4">Height</option>
+        </select></label>
+        <label>Auto-scroll <input id="scrollSpeed" type="range" min="0" max="400" value="60"></label>
+      </section>
+      <section class="buttons">
+        <button id="nextPhoto">Next photo</button>
+        <label class="file">Own image <input id="file" type="file" accept="image/*"></label>
+        <button id="appear">Materialize</button>
+        <button id="copy">Copy params</button>
+        <button id="reset">Reset</button>
+      </section>
+      <section class="buttons">
+        <span class="hint">Presets:</span>
+        <button data-preset="regular">Regular</button>
+        <button data-preset="clear">Clear</button>
+        <button data-preset="thick">Thick lens</button>
+        <button data-preset="physical">Physical (inward)</button>
+      </section>
+      <section id="sliders"></section>
+      <p class="hint">Drag glass to move · click to press · scroll wheel scrolls the surface · drop an image anywhere.</p>
+    </div>
+  </aside>
+
+  <div id="error" hidden></div>
+  <script type="module" src="lab.js"></script>
+</body>
+</html>

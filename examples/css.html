@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lensglass · CSS route over live DOM</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 18px/1.55 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; background: #fff; color: #111; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  svg { width: 22px; height: 22px; display: block; }
+  section { padding: 120px max(24px, calc(50vw - 360px)) 80px; }
+  section h2 { font-size: 44px; line-height: 1.1; margin: 0 0 18px; letter-spacing: -.02em; }
+  .dark { background: #000; color: #f2f2f7; }
+  .gray { background: #f2f2f7; }
+  .orange { background: #ff9500; color: #fff; }
+  .blue { background: #007aff; color: #fff; }
+  figure { margin: 28px 0; }
+  figure img { width: 100%; border-radius: 22px; display: block; aspect-ratio: 3/2; object-fit: cover; }
+
+  .top { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; z-index: 5; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .circle { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+  .title { height: 48px; padding: 0 20px; border-radius: 24px; display: flex; align-items: center; font-weight: 600; font-size: 16px; }
+  .tabbar { position: fixed; bottom: 24px; left: 50%; translate: -50% 0; width: min(360px, calc(100vw - 32px)); height: 64px; border-radius: 32px; display: flex; justify-content: space-around; align-items: center; z-index: 5; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 600; padding: 6px 14px; border-radius: 999px; }
+  .tab.sel { color: #0a84ff; background: rgb(var(--lg-fg) / .09); }
+  .badge { position: fixed; right: 16px; bottom: 104px; z-index: 5; font-size: 12px; padding: 8px 14px; border-radius: 16px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <button class="circle" data-glass aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="title" data-glass data-glass-static>Liquid Glass on the DOM</div>
+    <button class="circle" data-glass aria-label="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
+  </div>
+
+  <nav class="tabbar" data-glass data-glass-static>
+    <button class="tab sel"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Home</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="currentColor"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="currentColor"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor"/></svg>Browse</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M9 18.5a2.5 2.5 0 1 1-2.5-2.5H9V5l11-2v13.5a2.5 2.5 0 1 1-2.5-2.5H20V7L9 9z" fill="currentColor"/></svg>Library</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M4 20.5c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5z" fill="currentColor"/></svg>Profile</button>
+  </nav>
+  <div class="badge" data-glass data-glass-static id="badge"></div>
+
+  <section>
+    <h2>Light content</h2>
+    <p>Scroll the page: the toolbar and tab bar are ordinary DOM elements with <code>backdrop-filter</code>. In Chromium they refract the live page through an SVG displacement map baked from the same lens model as the WebGPU renderer; other browsers get the frosted fallback.</p>
+    <figure><img src="https://picsum.photos/id/1015/1200/800" alt="Fjord"></figure>
+    <p>Liquid Glass bends and concentrates light in real time. Shadows grow as text scrolls underneath, and the material flips between light and dark to stay readable on any background.</p>
+  </section>
+  <section class="dark">
+    <h2>Dark content</h2>
+    <p>Over dark sections the glass turns dark and its glyphs turn white. The tone comes from sampling the page behind each element (<code>tone: 'auto'</code>), with hysteresis so it does not flicker at edges.</p>
+    <figure><img src="https://picsum.photos/id/1069/1200/800" alt="Jellyfish"></figure>
+    <p>Large glass changes tone slowly; small controls flip quickly, as on Apple platforms.</p>
+  </section>
+  <section class="orange"><h2>Colourful content</h2><p>Saturated colour is carried through the glass with a vibrancy boost.</p></section>
+  <section class="gray"><h2>Soft gray</h2><p>Light gray keeps the glass light.</p></section>
+  <section class="blue"><h2>Blue</h2><p>Mid-tone surfaces sit between the thresholds, so the glass keeps its current tone until the contrast is clear.</p></section>
+  <section><h2>Back to white</h2><p>And back to light glass with dark glyphs.</p><div style="height:50vh"></div></section>
+
+<script type="module">
+  import { autoGlass, followPointerLight, supportsSvgBackdrop } from '../src/index.js';
+  autoGlass();
+  followPointerLight();
+  document.getElementById('badge').textContent = supportsSvgBackdrop ? 'SVG lensing (Chromium)' : 'Frosted fallback';
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+    document.querySelector('.tab.sel').classList.remove('sel'); t.classList.add('sel');
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lensglass · WebGPU example</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 15px/1.3 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; background: #000; }
+  .stage { position: fixed; inset: 0; overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  svg { width: 22px; height: 22px; display: block; }
+
+  .round { position: absolute; top: 20px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+  .back { left: 20px; }
+  .pair { position: absolute; top: 20px; right: 20px; height: 48px; padding: 0 6px; border-radius: 24px; display: flex; align-items: center; }
+  .pair button { width: 44px; height: 44px; display: grid; place-items: center; }
+
+  .tabbar { position: absolute; bottom: 28px; left: 50%; translate: -50% 0; margin-left: -38px; width: min(340px, calc(100vw - 120px)); height: 64px; border-radius: 32px; display: flex; justify-content: space-around; align-items: center; padding: 0 6px; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 600; padding: 6px 12px; border-radius: 999px; transition: background .3s; }
+  .tab.sel { color: #0a84ff; background: rgb(var(--lg-fg) / .09); }
+  .search { position: absolute; bottom: 28px; left: 50%; margin-left: calc(min(340px, calc(100vw - 120px)) / 2 - 26px); width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; }
+
+  /* morphing card: the DOM animates its size, the glass follows every frame */
+  .fab { position: absolute; right: 20px; top: 88px; width: 48px; height: 48px; border-radius: 24px; overflow: hidden;
+         transition: width .5s cubic-bezier(.3,1.25,.4,1), height .5s cubic-bezier(.3,1.25,.4,1), border-radius .5s; }
+  .fab .icon { position: absolute; top: 13px; right: 13px; transition: rotate .4s; }
+  .fab .menu { opacity: 0; transition: opacity .2s; padding: 18px 20px; display: grid; gap: 14px; font-size: 16px; font-weight: 500; white-space: nowrap; }
+  .fab.open { width: 220px; height: 210px; border-radius: 30px; }
+  .fab.open .icon { rotate: 45deg; }
+  .fab.open .menu { opacity: 1; transition-delay: .15s; }
+
+  .controls { position: absolute; left: 20px; bottom: 120px; display: flex; flex-direction: column; gap: 8px; }
+  .chip { height: 40px; padding: 0 16px; border-radius: 20px; font-weight: 600; }
+  .note { position: absolute; left: 20px; top: 84px; color: #fff; font-size: 12px; opacity: .85; text-shadow: 0 1px 2px #0008; max-width: 240px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <button class="round back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="pair">
+    <button aria-label="Like"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.4 4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="currentColor"/></svg></button>
+    <button aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11v8.5h12V11" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div class="fab" id="fab">
+    <button class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <div class="menu"><span>New Photo</span><span>New Document</span><span>New Playlist</span><span>Shortcut</span></div>
+  </div>
+
+  <nav class="tabbar">
+    <button class="tab sel"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Home</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="currentColor"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="currentColor"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="currentColor"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor"/></svg>Browse</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M9 18.5a2.5 2.5 0 1 1-2.5-2.5H9V5l11-2v13.5a2.5 2.5 0 1 1-2.5-2.5H20V7L9 9z" fill="currentColor"/></svg>Library</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M4 20.5c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5z" fill="currentColor"/></svg>Profile</button>
+  </nav>
+  <button class="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+
+  <div class="controls">
+    <button class="chip" id="preset">Clear</button>
+    <button class="chip" id="bg">Next backdrop</button>
+  </div>
+  <p class="note" id="note"></p>
+</div>
+
+<script type="module">
+  import { GlassLayer } from '../src/index.js';
+
+  const stage = document.getElementById('stage');
+  const photos = [1015, 1043, 1069, 1050].map(id => `https://picsum.photos/id/${id}/2400/1600`);
+  // an animated backdrop can be any draw function
+  const stripes = (ctx, w, h, t) => {
+    const c = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#007aff', '#af52de'];
+    for (let i = 0; i < 40; i++) { ctx.fillStyle = c[i % c.length]; ctx.fillRect(((i * 80 + t * 40) % 3200) - 400, 0, 80, h); }
+  };
+  const backdrops = [...photos, stripes];
+  let bi = 0;
+
+  const layer = await GlassLayer.create({ container: stage, backdrop: backdrops[0], light: 'pointer' });
+  document.getElementById('note').textContent = layer.mode === 'gpu' ? 'WebGPU route' : 'CSS fallback (no WebGPU)';
+
+  for (const el of stage.querySelectorAll('.round, .pair, .tabbar, .search, .fab, .chip')) layer.bind(el);
+
+  const fab = document.getElementById('fab');
+  fab.querySelector('.icon').onclick = () => fab.classList.toggle('open');
+  document.getElementById('bg').onclick = () => layer.setBackdrop(backdrops[++bi % backdrops.length]);
+  let clear = false;
+  document.getElementById('preset').onclick = e => {
+    clear = !clear; layer.setPreset(clear ? 'clear' : 'regular');
+    e.target.textContent = clear ? 'Regular' : 'Clear';
+  };
+  stage.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+    stage.querySelector('.tab.sel').classList.remove('sel'); t.classList.add('sel');
+  });
+  window.layer = layer;
+</script>
+</body>
+</html>
