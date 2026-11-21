@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controls · lensglass demo</title>
+<style>
+  :root { --accent: #0a84ff; --ink: #1d1d1f; --sub: #6e6e73; --card: rgb(255 255 255 / .62); --line: rgb(0 0 0 / .08); --track: rgb(120 120 128 / .2); }
+  body.dark { --ink: #f5f5f7; --sub: #a1a1a6; --card: rgb(28 28 32 / .6); --line: rgb(255 255 255 / .1); --track: rgb(120 120 128 / .32); }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; color: var(--ink); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh;
+         background: radial-gradient(60% 50% at 10% 10%, #ffd3b6, transparent 60%), radial-gradient(50% 50% at 90% 20%, #b9d8ff, transparent 60%), radial-gradient(60% 60% at 70% 90%, #f7c6e8, transparent 60%), radial-gradient(50% 50% at 10% 90%, #c8f2d8, transparent 60%), #f3f1f7;
+         background-attachment: fixed; transition: color .3s; }
+  body.dark { background: radial-gradient(60% 50% at 10% 10%, #4a2a6a, transparent 60%), radial-gradient(50% 50% at 90% 20%, #123a6e, transparent 60%), radial-gradient(60% 60% at 70% 90%, #5a1d42, transparent 60%), radial-gradient(50% 50% at 10% 90%, #0f4a3a, transparent 60%), #0c0c10; background-attachment: fixed; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  svg { display: block; }
+  main { max-width: 1080px; margin: 0 auto; padding: 96px 20px 140px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; align-items: start; }
+  h1 { grid-column: 1 / -1; font: 800 44px/1.05 -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.03em; margin: 0; }
+  .lead { grid-column: 1 / -1; color: var(--sub); margin: -6px 0 8px; max-width: 640px; }
+  .card { border-radius: 28px; padding: 18px 18px 14px; background: var(--card); box-shadow: 0 1px 0 rgb(255 255 255 / .5) inset, 0 10px 30px rgb(0 0 0 / .06); scroll-margin-top: 90px; }
+  .card h2 { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--sub); margin: 2px 4px 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 4px 4px; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .row label { display: flex; gap: 10px; align-items: center; }
+  .ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex: none; }
+  .ic svg { width: 17px; height: 17px; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 4px; }
+
+  /* ---------------------------------------------------------------- iOS 26 switch: knob turns into a glass lens while pressed */
+  .switch { position: relative; width: 64px; height: 28px; border-radius: 14px; background: var(--track); flex: none; transition: background .25s; touch-action: none; }
+  .switch.on { background: #34c759; }
+  .switch .knob { position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; transition: left .38s cubic-bezier(.3,1.35,.45,1), scale .3s cubic-bezier(.3,1.5,.5,1); }
+  .switch.on .knob { left: 23px; }
+  .knob .cap, .thumb .cap { position: absolute; inset: 0; border-radius: inherit; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .2), 0 0 0 .5px rgb(0 0 0 / .05); transition: opacity .2s; z-index: 3; }
+  .lens .cap { opacity: 0; }
+  .switch .knob.lens { scale: 1.45 1.6; }
+
+  /* slider: thumb becomes a magnifying lens while dragging */
+  .slider { flex: 1; height: 28px; position: relative; touch-action: none; cursor: pointer; }
+  .slider .track { position: absolute; left: 0; right: 0; top: 11px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+  .slider .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+  .slider .thumb { position: absolute; top: 2px; width: 38px; height: 24px; margin-left: -19px; border-radius: 12px; transition: scale .3s cubic-bezier(.3,1.5,.5,1); }
+  .slider .thumb.lens { scale: 1.6; }
+  .val { width: 42px; text-align: right; font-variant-numeric: tabular-nums; color: var(--sub); font-size: 13px; }
+
+  /* liquid segmented control */
+  .seg { position: relative; display: flex; padding: 3px; border-radius: 18px; background: var(--track); width: 100%; }
+  .seg button { flex: 1; height: 32px; border-radius: 15px; font-size: 13px; font-weight: 600; position: relative; z-index: 1; transition: color .2s; }
+  .seg .sel { position: absolute; top: 3px; height: 32px; border-radius: 15px; z-index: 0; }
+  .seg svg { width: 18px; height: 18px; margin: 0 auto; }
+
+  /* stepper + popup buttons */
+  .stepper { display: flex; align-items: center; height: 36px; border-radius: 18px; padding: 0 3px; }
+  .stepper button { width: 36px; height: 30px; border-radius: 15px; display: grid; place-items: center; font-size: 20px; font-weight: 500; }
+  .stepper button:disabled { opacity: .3; }
+  .stepper b { min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
+  .popup { height: 34px; padding: 0 12px 0 14px; border-radius: 17px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; }
+  .popup svg { width: 12px; height: 12px; opacity: .6; }
+  .swatches { display: flex; gap: 10px; }
+  .swatch { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); transition: scale .3s cubic-bezier(.3,1.6,.5,1); }
+  .swatch.on { box-shadow: 0 0 0 2px var(--bg-ring, #fff), 0 0 0 4px currentColor; }
+  .swatch:hover { scale: 1.12; }
+
+  /* buttons */
+  .gbtn { height: 40px; padding: 0 18px; border-radius: 20px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
+  .gbtn.sm { height: 30px; padding: 0 12px; border-radius: 15px; font-size: 13px; }
+  .gbtn.lg { height: 52px; padding: 0 24px; border-radius: 26px; font-size: 17px; }
+  .gbtn svg { width: 17px; height: 17px; }
+  .gbtn.prom { color: #fff; }
+  .gbtn.danger { color: #ff3b30; }
+  .gbtn:disabled { opacity: .4; pointer-events: none; }
+  .gcirc { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+  .gcirc svg { width: 20px; height: 20px; }
+  .gcirc.on { color: #ff375f; }
+  .dl { height: 44px; min-width: 44px; border-radius: 22px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; color: #fff; overflow: hidden; transition: width .45s cubic-bezier(.3,1.2,.4,1), padding .45s; white-space: nowrap; }
+  .dl svg { width: 18px; height: 18px; flex: none; }
+  .dl.busy { padding: 0; }
+  .dl .ring { width: 26px; height: 26px; rotate: -90deg; }
+
+  /* search */
+  .field { height: 40px; border-radius: 20px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; width: 100%; }
+  .field svg { width: 16px; height: 16px; opacity: .55; flex: none; }
+  .field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: inherit; }
+  .field input::placeholder { color: currentColor; opacity: .5; }
+  .field .x { width: 28px; height: 28px; border-radius: 50%; display: none; place-items: center; }
+  .field.has .x { display: grid; }
+  .field .x svg { width: 12px; height: 12px; }
+  .results { margin-top: 10px; display: grid; gap: 2px; max-height: 220px; overflow: auto; }
+  .results div { padding: 8px 10px; border-radius: 10px; display: flex; justify-content: space-between; }
+  .results div:hover { background: var(--line); }
+  .results mark { background: rgb(255 214 10 / .45); color: inherit; border-radius: 3px; }
+  .results small { color: var(--sub); }
+  .ctx { border: 1.5px dashed var(--line); border-radius: 18px; padding: 22px; text-align: center; color: var(--sub); }
+
+  /* header + tab bar */
+  .top { position: fixed; top: 14px; left: 50%; translate: -50% 0; z-index: 20; height: 52px; border-radius: 26px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 18px; }
+  .top b { font-size: 16px; margin-right: 8px; }
+  .tabbar { position: fixed; bottom: 22px; left: 50%; translate: -50% 0; z-index: 20; height: 62px; border-radius: 31px; display: flex; align-items: center; padding: 0 4px; }
+  .tab { width: 84px; height: 54px; border-radius: 27px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; font-weight: 600; position: relative; z-index: 1; transition: color .2s; }
+  .tab svg { width: 22px; height: 22px; }
+  .tab.on { color: var(--accent); }
+  .tab-sel { position: absolute; top: 4px; height: 54px; width: 84px; border-radius: 27px; background: rgb(var(--lg-fg) / .09); transition: left .45s cubic-bezier(.3,1.3,.4,1); }
+  .tip { position: fixed; z-index: 30; height: 28px; padding: 0 12px; border-radius: 14px; display: grid; place-items: center; font-size: 12.5px; font-weight: 600; pointer-events: none; transition: opacity .15s; white-space: nowrap; }
+  .tip.off { opacity: 0; }
+  @media (max-width: 560px) { .tab { width: 70px; } .tab-sel { width: 70px; } h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <b>Controls</b>
+  <button class="popup" id="themePop">System <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="gcirc" id="glassPop" data-tip="Glass material" aria-label="Glass material"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 10.5c1-1.5 3-2 4.5-1.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
+</header>
+
+<main>
+  <h1>Glass controls</h1>
+  <p class="lead">Every control here is live. Drag a switch or slider: the knob turns into a clear lens that magnifies the track, like iOS 26. Open menus, alerts and sheets; right-click the dashed card.</p>
+
+  <section class="card" id="sec-switches">
+    <h2>Switches</h2>
+    <div class="row"><label><span class="ic" style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="M12 18.6 9.6 16a3.4 3.4 0 0 1 4.8 0L12 18.6Zm-5-5.3a7 7 0 0 1 10 0l-1.6 1.7a4.8 4.8 0 0 0-6.8 0L7 13.3Zm-2.7-2.8a10.9 10.9 0 0 1 15.4 0L18 12.2a8.6 8.6 0 0 0-12 0l-1.7-1.7Z" fill="currentColor"/></svg></span>Wi‑Fi</label><button class="switch on" role="switch" aria-checked="true" aria-label="Wi-Fi"><span class="knob"><span class="cap"></span></span></button></div>
+    <div class="row"><label><span class="ic" style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="m7 7.5 10 9-5 4.5V3l5 4.5-10 9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Bluetooth</label><button class="switch on" role="switch" aria-checked="true" aria-label="Bluetooth"><span class="knob"><span class="cap"></span></span></button></div>
+    <div class="row"><label><span class="ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M21 15.5 13.5 11V5.5a1.5 1.5 0 0 0-3 0V11L3 15.5v2l7.5-2.3v4l-2 1.5V22l3.5-1 3.5 1v-1.3l-2-1.5v-4l7.5 2.3z" fill="currentColor"/></svg></span>Airplane Mode</label><button class="switch" role="switch" aria-checked="false" aria-label="Airplane Mode"><span class="knob"><span class="cap"></span></span></button></div>
+    <div class="row"><label><span class="ic" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M14.5 3.5a8.5 8.5 0 1 0 6 14.6A7 7 0 0 1 14.5 3.5Z" fill="currentColor"/></svg></span>Dark Appearance</label><button class="switch" role="switch" aria-checked="false" id="darkSwitch" aria-label="Dark appearance"><span class="knob"><span class="cap"></span></span></button></div>
+  </section>
+
+  <section class="card" id="sec-sliders">
+    <h2>Sliders</h2>
+    <div class="row"><span class="ic" style="background:#ff9f0a"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div class="slider" data-v="70" aria-label="Brightness"><div class="track"><div class="fill"></div></div><span class="thumb"><span class="cap"></span></span></div><span class="val"></span></div>
+    <div class="row"><span class="ic" style="background:#ff2d55"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span><div class="slider" data-v="40" aria-label="Volume"><div class="track"><div class="fill"></div></div><span class="thumb"><span class="cap"></span></span></div><span class="val"></span></div>
+    <div class="row"><span class="ic" style="background:#30d158"><svg viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><div class="slider" data-v="25" aria-label="Glass refraction" id="refrSlider"><div class="track"><div class="fill"></div></div><span class="thumb"><span class="cap"></span></span></div><span class="val"></span></div>
+  </section>
+
+  <section class="card" id="sec-seg">
+    <h2>Segmented controls</h2>
+    <div class="row"><div class="seg" data-seg><span class="sel"></span><button class="on">Day</button><button>Week</button><button>Month</button><button>Year</button></div></div>
+    <div class="row"><div class="seg" data-seg><span class="sel"></span><button class="on" aria-label="List"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button aria-label="Grid"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/></svg></button><button aria-label="Columns"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="10.5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="17" y="4" width="3" height="16" rx="1.5" fill="currentColor"/></svg></button></div></div>
+    <div class="row"><span id="segOut" style="color:var(--sub);font-size:13px">Showing: Day · List</span></div>
+  </section>
+
+  <section class="card" id="sec-inputs">
+    <h2>Steppers, menus &amp; colours</h2>
+    <div class="row"><span>Tickets</span><div class="stepper" id="stepper"><button data-d="-1" aria-label="Decrease">−</button><b id="qty">2</b><button data-d="1" aria-label="Increase">+</button></div></div>
+    <div class="row"><span>Sort by</span><button class="popup" id="sortPop">Name <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="row"><span>Repeat</span><button class="popup" id="repeatPop">Never <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="row"><span>Accent</span><div class="swatches" id="swatches"></div></div>
+  </section>
+
+  <section class="card" id="sec-buttons">
+    <h2>Buttons</h2>
+    <div class="wrap"><button class="gbtn sm">Small</button><button class="gbtn">Regular</button><button class="gbtn lg">Large</button></div>
+    <div class="wrap"><button class="gbtn prom" id="prom"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Prominent</button><button class="gbtn clear" id="clearBtn">Clear</button><button class="gbtn danger" id="dangerBtn">Delete</button><button class="gbtn" disabled>Disabled</button></div>
+    <div class="wrap"><button class="gcirc" data-tip="Share" aria-label="Share" id="shareC"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11v8.5h12V11" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="gcirc" data-tip="Favorite" aria-label="Favorite" id="heartC"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.4 4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></button><button class="gcirc" data-tip="More" aria-label="More" id="moreC"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
+      <button class="dl" id="dl"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Download</span></button></div>
+  </section>
+
+  <section class="card" id="sec-feedback">
+    <h2>Alerts, sheets &amp; menus</h2>
+    <div class="wrap"><button class="gbtn" id="alertBtn">Alert</button><button class="gbtn danger" id="destBtn">Destructive alert</button><button class="gbtn" id="sheetBtn">Action sheet</button><button class="gbtn" id="toastBtn">Toast</button><button class="gbtn" id="popBtn">Popover</button></div>
+    <div class="ctx" id="ctx">Right-click (or long-press) here for a context menu</div>
+  </section>
+
+  <section class="card" id="sec-search" style="grid-column: 1 / -1">
+    <h2>Search</h2>
+    <label class="field" id="field"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><input id="q" placeholder="Search cities" autocomplete="off"><button class="x" id="qx" type="button" aria-label="Clear"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></label>
+    <div class="results" id="results"></div>
+  </section>
+</main>
+
+<nav class="tabbar" id="tabbar"><span class="tab-sel" id="tabSel"></span>
+  <button class="tab on" data-go="sec-switches"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="15.5" cy="12" r="3" fill="currentColor"/></svg>Switches</button>
+  <button class="tab" data-go="sec-seg"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4" stroke="currentColor" stroke-width="2" fill="none"/><rect x="5" y="10" width="7" height="4" rx="2" fill="currentColor"/></svg>Pickers</button>
+  <button class="tab" data-go="sec-buttons"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5" fill="currentColor"/></svg>Buttons</button>
+  <button class="tab" data-go="sec-feedback"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="13" rx="4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M9 20h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Alerts</button>
+</nav>
+<div class="tip off" id="tip"></div>
+
+<script type="module">
+  import { applyGlass, followPointerLight } from '../src/index.js';
+  import { menu, dialog, actionSheet, toast, popover } from './shared/ui.js';
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  followPointerLight();
+
+  const capture = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch {} };   // never let capture abort a drag
+  const glasses = [];
+  const G = (el, o = {}) => { const g = applyGlass(el, o); glasses.push(g); return g; };
+  // chrome
+  G($('#top'), { interactive: false });
+  G($('#tabbar'), { interactive: false });
+  G($('#tip'), { interactive: false });
+  // buttons and small controls
+  $$('.gbtn:not(.prom), .gcirc, .popup, .stepper').forEach(el => G(el));
+  glasses.find(g => g.el.id === 'clearBtn').update({ preset: 'clear' });
+  let material = 'regular';
+  G($('#prom'), { params: { veil: 0 } }); $('#prom').style.background = 'var(--accent)';
+  G($('#dl'), {}); $('#dl').style.background = 'var(--accent)';
+  G($('#field'), { interactive: false });
+  // lenses: knobs and thumbs are clear glass, normally covered by a white cap
+  $$('.knob, .thumb').forEach(k => G(k, { preset: 'clear', interactive: false, tone: 'light', params: { refraction: 1.6, frost: 0, frostMix: 0, veil: 0.04, specular: 1.2, shadow: 0.25, bezel: 10, thickness: 14 } }));
+  // segmented selection pills
+  $$('.seg .sel').forEach(s => G(s, { interactive: false, params: { veil: 0.55 } }));
+
+  // ------------------------------------------------------------------ switches (tap or drag the knob)
+  for (const sw of $$('.switch')) {
+    const knob = sw.querySelector('.knob');
+    let down = null;
+    const set = on => { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on); sw.dispatchEvent(new CustomEvent('change', { detail: on })); };
+    sw.addEventListener('pointerdown', e => { down = { x: e.clientX, on: sw.classList.contains('on'), moved: false }; capture(sw, e); knob.classList.add('lens'); });
+    sw.addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 4) { down.moved = true; set(dx > 0); } });
+    const up = () => { if (!down) return; if (!down.moved) set(!down.on); down = null; setTimeout(() => knob.classList.remove('lens'), 140); };
+    sw.addEventListener('pointerup', up); sw.addEventListener('pointercancel', up);
+    sw.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); set(!sw.classList.contains('on')); } });
+  }
+  $('#darkSwitch').addEventListener('change', e => setTheme(e.detail ? 'Dark' : 'Light'));
+
+  // ------------------------------------------------------------------ sliders
+  for (const sl of $$('.slider')) {
+    const thumb = sl.querySelector('.thumb'), fill = sl.querySelector('.fill'), out = sl.parentElement.querySelector('.val');
+    const set = v => { v = Math.max(0, Math.min(100, v)); sl.dataset.v = v; thumb.style.left = `${v}%`; fill.style.width = `${v}%`; out.textContent = `${Math.round(v)}%`; sl.dispatchEvent(new CustomEvent('input', { detail: v })); };
+    set(+sl.dataset.v);
+    const at = e => { const r = sl.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 100; };
+    sl.addEventListener('pointerdown', e => { capture(sl, e); thumb.classList.add('lens'); set(at(e)); sl.onpointermove = ev => set(at(ev)); });
+    const up = () => { sl.onpointermove = null; thumb.classList.remove('lens'); };
+    sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
+    sl.tabIndex = 0; sl.setAttribute('role', 'slider');
+    sl.addEventListener('keydown', e => { const d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[e.key]; if (d) { e.preventDefault(); set(+sl.dataset.v + d); } });
+  }
+  // the third slider drives the refraction of every glass control on the page
+  $('#refrSlider').addEventListener('input', e => { const r = 0.3 + e.detail / 100 * 2.4; glasses.forEach(g => g.update({ params: { refraction: g.el.matches('.knob, .thumb') ? r * 1.6 : r } })); });
+
+  // ------------------------------------------------------------------ liquid segmented control: the pill stretches on its way, then settles
+  const segState = {};
+  for (const seg of $$('[data-seg]')) {
+    const pill = seg.querySelector('.sel');
+    const place = (b, animate) => {
+      const to = { left: b.offsetLeft, width: b.offsetWidth };
+      if (animate && seg._at) {
+        const from = seg._at, mid = { left: Math.min(from.left, to.left), width: Math.abs(to.left - from.left) + Math.max(from.width, to.width) };
+        pill.animate([{ left: `${from.left}px`, width: `${from.width}px` }, { left: `${mid.left}px`, width: `${mid.width}px`, offset: .45 }, { left: `${to.left}px`, width: `${to.width}px` }], { duration: 480, easing: 'cubic-bezier(.3,1.1,.4,1)' });
+      }
+      pill.style.left = `${to.left}px`; pill.style.width = `${to.width}px`; seg._at = to;
+    };
+    requestAnimationFrame(() => place(seg.querySelector('.on'), false));
+    seg.addEventListener('click', e => {
+      const b = e.target.closest?.('button'); if (!b || b.classList.contains('on')) return;
+      seg.querySelector('.on').classList.remove('on'); b.classList.add('on'); place(b, true);
+      const segs = $$('[data-seg]').map(s => s.querySelector('.on').textContent || s.querySelector('.on').getAttribute('aria-label'));
+      $('#segOut').textContent = `Showing: ${segs.join(' · ')}`;
+    });
+    addEventListener('resize', () => place(seg.querySelector('.on'), false));
+  }
+
+  // ------------------------------------------------------------------ stepper, popups, swatches
+  let qty = 2;
+  const updQty = () => { $('#qty').textContent = qty; $('[data-d="-1"]').disabled = qty <= 0; $('[data-d="1"]').disabled = qty >= 9; };
+  $('#stepper').onclick = e => { const b = e.target.closest?.('[data-d]'); if (!b) return; qty += +b.dataset.d; updQty(); $('#qty').animate([{ scale: 1.35 }, { scale: 1 }], { duration: 300, easing: 'cubic-bezier(.3,1.6,.5,1)' }); };
+  updQty();
+  const popupMenu = (btn, options, cur, onPick) => btn.onclick = e => {
+    e.stopPropagation();
+    menu(btn, options.map(o => o === '-' ? '-' : { label: o, checked: o === cur(), action: () => { btn.firstChild.textContent = o + ' '; onPick(o); } }), { align: 'start' });
+  };
+  let sort = 'Name', repeat = 'Never', theme = 'System';
+  popupMenu($('#sortPop'), ['Name', 'Date Modified', 'Size', 'Kind'], () => sort, v => { sort = v; toast(`Sorted by ${v}`, { icon: 'info', duration: 1000 }); });
+  popupMenu($('#repeatPop'), ['Never', 'Every Day', 'Every Week', 'Every Month', '-', 'Custom…'], () => repeat, v => { repeat = v; });
+  popupMenu($('#themePop'), ['System', 'Light', 'Dark'], () => theme, v => setTheme(v));
+  function setTheme(v) {
+    theme = v; $('#themePop').firstChild.textContent = v + ' ';
+    const dark = v === 'Dark' || (v === 'System' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.body.classList.toggle('dark', dark);
+    const sw = $('#darkSwitch'); sw.classList.toggle('on', dark); sw.setAttribute('aria-checked', dark);
+  }
+  setTheme('System');
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => theme === 'System' && setTheme('System'));
+  const ACCENTS = ['#0a84ff', '#5e5ce6', '#bf5af2', '#ff2d55', '#ff9f0a', '#30d158', '#64d2ff'];
+  $('#swatches').innerHTML = ACCENTS.map((c, i) => `<button class="swatch${i === 0 ? ' on' : ''}" data-c="${c}" style="background:${c};color:${c}" aria-label="Accent ${c}"></button>`).join('');
+  $('#swatches').onclick = e => { const s = e.target.closest?.('[data-c]'); if (!s) return; $$('.swatch').forEach(x => x.classList.toggle('on', x === s)); document.documentElement.style.setProperty('--accent', s.dataset.c); };
+  $('#glassPop').onclick = e => {
+    e.stopPropagation();
+    const cur = material === 'clear' ? 'Clear' : 'Regular';
+    menu($('#glassPop'), [{ header: 'Material' }, ...['Regular', 'Clear'].map(v => ({ label: v, checked: cur === v, action: () => { material = v.toLowerCase(); glasses.forEach(g => { if (!g.el.matches('.knob, .thumb, #clearBtn')) g.update({ preset: material }); }); } })), '-', { label: 'Reset refraction', action: () => { const sl = $('#refrSlider'); sl.querySelector('.thumb').style.left = '25%'; sl.dataset.v = 25; sl.querySelector('.fill').style.width = '25%'; sl.parentElement.querySelector('.val').textContent = '25%'; glasses.forEach(g => g.update({ params: { refraction: 1 } })); } }], { align: 'end' });
+  };
+
+  // ------------------------------------------------------------------ buttons
+  $$('.wrap .gbtn:not([id])').forEach(b => b.onclick = () => toast(`${b.textContent.trim()} button`, { icon: 'info', duration: 900 }));
+  $('#prom').onclick = () => toast('New item added');
+  $('#clearBtn').onclick = () => toast('Clear glass button', { icon: 'info', duration: 900 });
+  $('#dangerBtn').onclick = () => $('#destBtn').click();
+  $('#heartC').onclick = () => { const on = $('#heartC').classList.toggle('on'); $('#heartC path').setAttribute('fill', on ? 'currentColor' : 'none'); };
+  $('#shareC').onclick = e => { e.stopPropagation(); menu($('#shareC'), [{ label: 'Copy Link', action: () => toast('Link copied') }, { label: 'Messages', action: () => toast('Shared to Messages') }, { label: 'Mail', action: () => toast('Shared to Mail') }], { align: 'center' }); };
+  $('#moreC').onclick = e => { e.stopPropagation(); menu($('#moreC'), [{ label: 'Rename', shortcut: '⌘R', action: () => toast('Rename', { icon: 'info' }) }, { label: 'Duplicate', shortcut: '⌘D', action: () => toast('Duplicated') }, { label: 'Move…', action: () => toast('Move', { icon: 'info' }) }, '-', { label: 'Delete', danger: true, action: () => $('#destBtn').click() }], { align: 'center' }); };
+  // download button morphs into a progress ring, then a check
+  const dl = $('#dl');
+  dl.onclick = () => {
+    if (dl.classList.contains('busy')) return;
+    const w = dl.offsetWidth; dl.style.width = `${w}px`;
+    requestAnimationFrame(() => { dl.classList.add('busy'); dl.style.width = '44px'; dl.innerHTML = '<svg class="ring" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" stroke="rgb(255 255 255 / .35)" stroke-width="3" fill="none"/><circle id="dlp" cx="13" cy="13" r="10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="63" stroke-dashoffset="63"/></svg>'; });
+    let p = 0;
+    const t = setInterval(() => {
+      p += 4 + Math.random() * 8; $('#dlp') && ($('#dlp').style.strokeDashoffset = 63 * (1 - Math.min(1, p / 100)));
+      if (p >= 100) {
+        clearInterval(t);
+        dl.innerHTML = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        setTimeout(() => { dl.classList.remove('busy'); dl.style.width = `${w}px`; dl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Download</span>'; setTimeout(() => (dl.style.width = ''), 460); toast('Download complete'); }, 900);
+      }
+    }, 120);
+  };
+
+  // ------------------------------------------------------------------ alerts, sheets, popovers, context menu
+  $('#alertBtn').onclick = async () => { const r = await dialog({ title: 'Allow notifications?', message: 'Alerts, sounds and badges can be turned off later in Settings.', actions: [{ label: 'Don’t Allow', role: 'cancel' }, { label: 'Allow', role: 'default' }] }); if (r) toast(r === 'Allow' ? 'Notifications allowed' : 'Notifications off', { icon: 'info' }); };
+  $('#destBtn').onclick = async () => { const r = await dialog({ title: 'Delete 12 items?', message: 'These items will be deleted immediately. You can’t undo this action.', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ff3b30"/><path d="M12 6.5v7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="#fff"/></svg>', actions: [{ label: 'Cancel', role: 'cancel' }, { label: 'Delete', role: 'destructive', primary: true }] }); if (r === 'Delete') toast('12 items deleted', { icon: 'trash' }); };
+  $('#sheetBtn').onclick = async () => { const r = await actionSheet({ title: 'Change profile photo', actions: [{ label: 'Take Photo' }, { label: 'Choose from Library' }, { label: 'Remove Photo', role: 'destructive' }, { label: 'Cancel', role: 'cancel' }] }); if (r) toast(r, { icon: 'info' }); };
+  $('#toastBtn').onclick = () => toast('Saved to Files');
+  $('#popBtn').onclick = e => { e.stopPropagation(); popover($('#popBtn'), '<b>Quick note</b><textarea style="width:100%;height:80px;margin-top:8px;border:0;border-radius:12px;padding:10px;font:inherit;color:inherit;background:rgb(var(--lg-fg)/.07);resize:none;outline:none" placeholder="Type something…"></textarea><button class="pop-save" style="margin-top:8px;width:100%;height:34px;border-radius:17px;background:var(--accent);color:#fff;font-weight:600">Save</button>', { width: 260, onOpen(el, close) { el.querySelector('textarea').focus(); el.querySelector('.pop-save').onclick = () => { close(); toast('Note saved'); }; } }); };
+  const ctxMenu = e => { e.preventDefault(); menu(null, [{ label: 'Open', action: () => toast('Open', { icon: 'info' }) }, { label: 'Get Info', shortcut: '⌘I', action: () => dialog({ title: 'Untitled.glass', message: 'Created today · 24 KB' }) }, { label: 'Rename', action: () => toast('Rename', { icon: 'info' }) }, '-', { header: 'Tags' }, { label: 'Red', checked: true }, { label: 'Blue' }, '-', { label: 'Move to Trash', danger: true, action: () => toast('Moved to Trash', { icon: 'trash' }) }], { at: { x: e.clientX, y: e.clientY } }); };
+  $('#ctx').addEventListener('contextmenu', ctxMenu);
+  let lp; $('#ctx').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') lp = setTimeout(() => ctxMenu(e), 500); });
+  $('#ctx').addEventListener('pointerup', () => clearTimeout(lp));
+
+  // ------------------------------------------------------------------ search
+  const CITIES = ['Tashkent', 'Samarkand', 'Bukhara', 'Khiva', 'Istanbul', 'Tokyo', 'Kyoto', 'Paris', 'Lisbon', 'Reykjavík', 'Seoul', 'Singapore', 'Cupertino', 'Oslo', 'Cape Town', 'Vancouver', 'Marrakesh', 'Zürich', 'Dubai', 'Almaty'];
+  const q = $('#q'), res = $('#results');
+  const showRes = () => {
+    const v = q.value.trim().toLowerCase();
+    $('#field').classList.toggle('has', !!v);
+    const list = CITIES.filter(c => c.toLowerCase().includes(v));
+    res.innerHTML = list.length ? list.map(c => { const i = c.toLowerCase().indexOf(v); return `<div data-city="${c}">${v ? `${c.slice(0, i)}<mark>${c.slice(i, i + v.length)}</mark>${c.slice(i + v.length)}` : c}<small>${(c.length * 37) % 900 + 100} km</small></div>`; }).join('') : '<div style="color:var(--sub)">No cities match</div>';
+  };
+  q.oninput = showRes; $('#qx').onclick = () => { q.value = ''; showRes(); q.focus(); }; showRes();
+  res.onclick = e => { const d = e.target.closest?.('[data-city]'); if (d) { q.value = d.dataset.city; showRes(); toast(`Selected ${d.dataset.city}`, { icon: 'info' }); } };
+
+  // ------------------------------------------------------------------ tab bar follows the section in view
+  const tabs = $$('.tab'), tabSel = $('#tabSel');
+  const placeTab = t => (tabSel.style.left = `${t.offsetLeft}px`);
+  requestAnimationFrame(() => placeTab($('.tab.on')));
+  tabs.forEach(t => t.onclick = () => { document.getElementById(t.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const t = tabs.find(x => x.dataset.go === e.target.id); if (t) { tabs.forEach(x => x.classList.toggle('on', x === t)); placeTab(t); } }), { rootMargin: '-40% 0px -55% 0px' });
+  tabs.forEach(t => io.observe(document.getElementById(t.dataset.go)));
+
+  // ------------------------------------------------------------------ glass tooltips
+  const tip = $('#tip'); let tipT;
+  document.addEventListener('pointerover', e => {
+    const t = e.target.closest?.('[data-tip]'); clearTimeout(tipT);
+    if (!t) return tip.classList.add('off');
+    tipT = setTimeout(() => { tip.textContent = t.dataset.tip; const r = t.getBoundingClientRect(); tip.style.left = `${r.left + r.width / 2 - tip.offsetWidth / 2}px`; tip.style.top = `${r.bottom + 8}px`; tip.classList.remove('off'); }, 450);
+  });
+</script>
+</body>
+</html>

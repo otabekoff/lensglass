@@ -2,11 +2,10 @@
 // Everything is wrapped in :where() so your own styles always win.
 
 export const STYLES = /* css */`
-:where(.lg, .lg-bound) {
-  --lg-fg: 0 0 0;
-  color: rgb(var(--lg-fg));
-  transition: color .25s ease;
-}
+:where(.lg, .lg-bound) { --lg-fg: 0 0 0; }
+/* Class specificity on purpose: resets such as \`button { color: inherit }\` must not win,
+   or glyphs stay dark on dark glass. Your own class rules (loaded later) still override it. */
+.lg, .lg-bound { color: rgb(var(--lg-fg)); }
 :where(.lg) {
   --lg-veil: .18;
   --lg-veil-rgb: 244 244 247;
@@ -53,11 +52,13 @@ export const STYLES = /* css */`
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
   background:
     radial-gradient(circle at var(--lg-px) var(--lg-py), rgb(255 255 255 / calc(.3 * var(--lg-glow))), transparent 70%),
+    linear-gradient(rgb(var(--lg-fg) / var(--lg-hover, 0)), rgb(var(--lg-fg) / var(--lg-hover, 0))),
     linear-gradient(to bottom, rgb(255 255 255 / .12), transparent 40%);
   transition: opacity .3s ease;
 }
 :where(.lg > *) { position: relative; z-index: 2; }
 :where(.lg-interactive) { transition: scale .5s cubic-bezier(.3, 1.7, .5, 1), background-color .35s ease, color .25s ease; }
+:where(.lg-interactive:hover) { --lg-hover: .06; --lg-glow: .35; }
 :where(.lg-interactive.lg-pressed) { scale: 1.06; --lg-glow: 1; transition: scale .25s cubic-bezier(.3, 1.4, .5, 1); }
 @media (prefers-reduced-transparency: reduce) {
   :where(.lg) { --lg-veil: .82 !important; }

@@ -40,6 +40,8 @@ export interface BindOptions {
   tint?: [number, number, number, number];
   interactive?: boolean;
   pressScale?: number;
+  /** Mouse hover lights the glass this much (0..1, default 0.25). */
+  hoverGlow?: number;
   /** Start dematerialized; call show() to bring the glass in. */
   hidden?: boolean;
 }

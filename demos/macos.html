@@ -10,31 +10,30 @@
   body { font: 13px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
   svg { display: block; }
-  .desk { position: fixed; inset: 0; overflow: hidden; }
+  input { font: inherit; color: inherit; }
+  .desk { position: fixed; inset: 0; overflow: hidden; --win-bg: #ffffff; --win-ink: #1d1d1f; --win-sub: #86868b; --win-line: #e5e5ea; --win-tile: #f2f2f5; }
+  .desk.dark { --win-bg: #1e1e20; --win-ink: #f5f5f7; --win-sub: #98989f; --win-line: #38383c; --win-tile: #2c2c2f; }
+  .dimmer { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 900; transition: opacity .15s; }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 901; }
 
   /* ---------------------------------------------------------------- menu bar (transparent, as on Tahoe) */
-  .menubar { position: absolute; inset: 0 0 auto; height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 14px; color: #fff; text-shadow: 0 0 6px rgb(0 0 0 / .18); transition: color .3s; z-index: 3; }
-  .menubar .left, .menubar .right { display: flex; align-items: center; gap: 2px; height: 100%; }
-  .mb-item { height: 22px; padding: 0 9px; border-radius: 11px; display: flex; align-items: center; font-weight: 500; letter-spacing: -.005em; }
+  .menubar { position: absolute; inset: 0 0 auto; height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 10px; color: #fff; text-shadow: 0 0 6px rgb(0 0 0 / .2); transition: color .3s; z-index: 300; }
+  /* each half picks its own ink from the wallpaper under it */
+  .menubar .ink { color: #1d1d1f; text-shadow: none; }
+  .menubar .left, .menubar .right { display: flex; align-items: center; gap: 1px; height: 100%; }
+  .mb-item { height: 24px; padding: 0 9px; border-radius: 12px; display: flex; align-items: center; font-weight: 500; letter-spacing: -.005em; transition: background .12s; }
   .mb-item.app { font-weight: 700; }
-  .mb-item.logo { padding: 0 8px 0 4px; }
+  .mb-item.logo { padding: 0 9px 0 7px; }
   .mb-item svg { width: 16px; height: 16px; }
-  .mb-item.time { padding: 0 6px 0 8px; font-variant-numeric: tabular-nums; }
+  .mb-item.time { font-variant-numeric: tabular-nums; }
+  .mb-item.open, .menubar.tracking .mb-item:hover, .mb-item:active { background: rgb(255 255 255 / .22); }
+  .menubar .ink .mb-item.open, .menubar.tracking .ink .mb-item:hover, .menubar .ink .mb-item:active { background: rgb(0 0 0 / .1); }
   .avatar { width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(#ff2d55, #ff9500, #ffcc00, #34c759, #0a84ff, #af52de, #ff2d55); box-shadow: 0 0 0 1.5px rgb(255 255 255 / .9) inset; }
+  .timer-item { display: none; gap: 5px; font-variant-numeric: tabular-nums; }
+  .timer-item.on { display: flex; }
 
-  .menubar.ink { color: #1d1d1f; text-shadow: none; }
-  /* dropdown menu (glass, morphs between titles) */
-  .menu { position: absolute; top: 31px; left: 0; width: 248px; padding: 5px; border-radius: 14px; z-index: 4; transition: left .32s cubic-bezier(.3,1.2,.4,1), height .32s cubic-bezier(.3,1.2,.4,1); }
-  .menu .mi { height: 24px; padding: 0 10px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
-  .menu .mi:hover { background: #0a84ff; color: #fff; }
-  .menu .mi kbd { font: inherit; opacity: .55; letter-spacing: .06em; }
-  .menu .mi:hover kbd { opacity: .9; }
-  .menu hr { border: 0; height: 1px; margin: 5px 10px; background: rgb(var(--lg-fg) / .14); }
-  .menu.closed { opacity: 0; pointer-events: none; }
-  .menu { transition: opacity .18s ease; }
-
-  /* ---------------------------------------------------------------- widgets */
-  .widget { position: absolute; border-radius: 22px; }
+  /* ---------------------------------------------------------------- widgets (WebGPU glass, desktop layer) */
+  .widget { position: absolute; border-radius: 22px; z-index: 1; }
   .cal { left: 16px; top: 44px; width: 164px; height: 164px; padding: 13px 13px 10px; }
   .cal .month { color: #ff3b30; font-size: 11px; font-weight: 700; letter-spacing: .02em; margin: 0 0 6px 2px; }
   .cal table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -48,86 +47,235 @@
   .weather .bottom { margin-top: auto; font-size: 11.5px; font-weight: 600; }
   .weather .bottom svg { width: 18px; height: 18px; margin-bottom: 3px; }
   .photo { left: 16px; top: 220px; width: 340px; height: 164px; overflow: hidden; box-shadow: 0 6px 24px rgb(0 0 0 / .18); }
-  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .4s; }
   .photo .cap { position: absolute; left: 14px; bottom: 11px; color: #fff; font-size: 12px; font-weight: 600; text-shadow: 0 1px 6px rgb(0 0 0 / .45); }
 
-  /* ---------------------------------------------------------------- control center */
-  .cc { position: absolute; top: 40px; right: 10px; width: 300px; height: 486px; z-index: 3; }
-  .cc.closed .m { opacity: 0; pointer-events: none; }
-  .m { position: absolute; transition: opacity .25s ease, color .25s ease; }
+  /* ---------------------------------------------------------------- windows */
+  .win { position: absolute; border-radius: 26px; background: var(--win-bg); color: var(--win-ink); overflow: hidden; z-index: 10;
+         box-shadow: 0 0 0 .5px rgb(0 0 0 / .28), 0 24px 70px rgb(0 0 0 / .32), 0 6px 18px rgb(0 0 0 / .16);
+         transition: background .3s, color .3s, opacity .25s, transform .35s cubic-bezier(.3,1.2,.4,1); transform-origin: var(--mx, 50%) var(--my, 100%); }
+  .win.opening { animation: win-in .38s cubic-bezier(.3,1.3,.45,1); }
+  @keyframes win-in { from { opacity: 0; transform: scale(.88); } }
+  .win.minimized { opacity: 0; transform: scale(.12); pointer-events: none; }
+  .win.closing { opacity: 0; transform: scale(.94); pointer-events: none; }
+  .win.animating { transition: left .44s cubic-bezier(.3,1.08,.4,1), top .44s cubic-bezier(.3,1.08,.4,1), width .44s cubic-bezier(.3,1.08,.4,1), height .44s cubic-bezier(.3,1.08,.4,1), border-radius .44s, background .3s, opacity .25s, transform .35s; }
+  .win.fs { border-radius: 0; z-index: 195 !important; box-shadow: none; }
+  /* full screen: menu bar and dock slide away, return at the screen edges */
+  .menubar { transition: color .3s, translate .32s cubic-bezier(.3,1.1,.4,1), background .2s; }
+  .desk.fullscreen .menubar { translate: 0 -110%; }
+  .desk.fullscreen.reveal-top .menubar { translate: 0 0; background: color-mix(in srgb, var(--win-bg) 78%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: 0 1px 0 rgb(0 0 0 / .08); }
+  .desk.fullscreen .menubar, .desk.fullscreen .menubar .ink { color: var(--win-ink); text-shadow: none; }
+  .dock-wrap { transition: translate .38s cubic-bezier(.3,1.2,.4,1); }
+  .desk.fullscreen .dock-wrap { translate: 0 140%; }
+  .desk.fullscreen.reveal-bottom .dock-wrap { translate: 0 0; }
+  .win .bar { position: absolute; inset: 0 0 auto; height: 52px; z-index: 3; }
+  .lights { position: absolute; top: 19px; left: 20px; display: flex; gap: 8px; z-index: 5; }
+  .lights button { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .2); display: grid; place-items: center; }
+  .lights button svg { width: 8px; height: 8px; opacity: 0; }
+  .lights:hover button svg { opacity: .7; }
+  .lights .lc { background: #ff5f57; } .lights .lm { background: #febc2e; } .lights .lz { background: #28c840; }
+  .win:not(.front) .lights button { background: rgb(var(--lg-fg, 120 120 120) / .25); }
+  .win:not(.front) .lights:hover .lc { background: #ff5f57; } .win:not(.front) .lights:hover .lm { background: #febc2e; } .win:not(.front) .lights:hover .lz { background: #28c840; }
+  .wtitle { position: absolute; top: 0; left: 0; right: 0; height: 52px; display: grid; place-items: center; font-weight: 700; font-size: 13px; pointer-events: none; z-index: 2; }
+  .wbody { position: absolute; inset: 0; overflow: auto; }
+  .sidebar { position: absolute; top: 8px; left: 8px; bottom: 8px; width: 196px; border-radius: 18px; padding: 50px 8px 10px; z-index: 4; overflow: auto; }
+  .sb-h { font-size: 11px; font-weight: 600; opacity: .5; padding: 10px 10px 4px; }
+  .sb-i { height: 28px; border-radius: 8px; display: flex; align-items: center; gap: 8px; padding: 0 9px; font-size: 13px; transition: background .15s; }
+  .sb-i:hover { background: rgb(var(--lg-fg) / .06); }
+  .sb-i.sel { background: rgb(var(--lg-fg) / .11); }
+  .sb-i svg { width: 16px; height: 16px; color: #0a84ff; flex: none; }
+  .tbar { position: absolute; top: 9px; right: 10px; display: flex; gap: 8px; z-index: 4; }
+  .cap { height: 34px; border-radius: 17px; display: flex; align-items: center; padding: 0 3px; }
+  .cap button { height: 30px; min-width: 32px; padding: 0 6px; border-radius: 15px; display: grid; place-items: center; transition: background .15s; }
+  .cap button:hover { background: rgb(var(--lg-fg) / .08); }
+  .cap button.on { background: rgb(var(--lg-fg) / .13); }
+  .cap button svg { width: 17px; height: 17px; }
+  .cap input { width: 150px; border: 0; outline: 0; background: none; padding: 0 8px 0 2px; }
+  .cap input::placeholder { color: currentColor; opacity: .45; }
+  .cap .srch { display: flex; align-items: center; gap: 4px; padding-left: 8px; }
+  .cap .srch svg { width: 14px; height: 14px; opacity: .55; }
+
+  /* Finder */
+  .files { padding: 64px 18px 18px 222px; display: grid; grid-template-columns: repeat(auto-fill, 96px); gap: 10px 8px; align-content: start; min-height: 100%; }
+  .files.list { grid-template-columns: 1fr; gap: 0; }
+  .file { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; text-align: center; font-size: 12px; }
+  .file svg { width: 56px; height: 56px; }
+  .file span { padding: 1px 5px; border-radius: 4px; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file.sel { background: rgb(128 128 128 / .14); }
+  .file.sel span { background: #0a84ff; color: #fff; }
+  .files.list .file { grid-template-columns: 22px 1fr 120px; justify-items: start; padding: 4px 10px; border-radius: 6px; }
+  .files.list .file:nth-child(odd) { background: var(--win-tile); }
+  .files.list .file.sel { background: #0a84ff; color: #fff; }
+  .files.list .file svg { width: 20px; height: 20px; }
+  .files.list .file span { max-width: none; padding: 0; background: none !important; color: inherit !important; }
+  .files.list .file em { font-style: normal; color: var(--win-sub); font-size: 12px; }
+  .files .file em { display: none; } .files.list .file em { display: block; }
+  .empty { grid-column: 1 / -1; color: var(--win-sub); text-align: center; padding: 60px 0; }
+  .status { position: absolute; left: 212px; right: 0; bottom: 0; height: 28px; font-size: 11px; color: var(--win-sub); display: grid; place-items: center; }
+
+  /* Notes */
+  .notes-list .sb-i { height: auto; display: block; padding: 8px 10px; }
+  .notes-list b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .notes-list small { font-size: 11px; opacity: .6; }
+  .notes-list .sb-i.sel { background: #ffd60a; color: #1d1d1f; }
+  .editor { position: absolute; inset: 0 0 0 212px; padding: 64px 32px 32px; outline: none; font-size: 15px; line-height: 1.55; overflow: auto; user-select: text; }
+  .editor h1 { font-size: 26px; margin: 0 0 10px; }
+
+  /* Calculator */
+  .calc { position: absolute; inset: 0; background: rgb(30 30 32 / .96); color: #fff; padding: 48px 12px 12px; display: grid; grid-template-rows: 1fr auto; }
+  .calc .out { text-align: right; font: 300 46px/1 -apple-system, "SF Pro Display", system-ui, sans-serif; padding: 0 8px 10px; overflow: hidden; white-space: nowrap; align-self: end; }
+  .calc .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+  .calc .keys button { height: 46px; border-radius: 23px; background: #3a3a3c; font-size: 20px; transition: filter .1s, scale .2s; }
+  .calc .keys button:hover { filter: brightness(1.2); }
+  .calc .keys button:active { scale: .94; }
+  .calc .keys .fn { background: #5a5a5e; } .calc .keys .op { background: #ff9f0a; } .calc .keys .op.on { background: #fff; color: #ff9f0a; }
+  .calc .keys .zero { grid-column: span 2; text-align: left; padding-left: 20px; }
+
+  /* Settings */
+  .pane { position: absolute; inset: 0 0 0 212px; padding: 62px 28px 24px; overflow: auto; }
+  .pane h2 { font-size: 20px; margin: 0 0 14px; }
+  .group { background: var(--win-tile); border-radius: 14px; padding: 4px 14px; margin-bottom: 16px; }
+  .rowi { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px; border-top: 1px solid var(--win-line); }
+  .rowi:first-child { border-top: 0; }
+  .seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgb(128 128 128 / .18); }
+  .seg button { height: 24px; padding: 0 12px; border-radius: 7px; font-size: 12px; font-weight: 500; }
+  .seg button.on { background: var(--win-bg); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+  .switch { width: 38px; height: 22px; border-radius: 11px; background: rgb(128 128 128 / .35); position: relative; transition: background .2s; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: translate .25s cubic-bezier(.3,1.4,.5,1); }
+  .switch.on { background: #30d158; }
+  .switch.on::after { translate: 16px 0; }
+  .walls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 0; }
+  .walls button { aspect-ratio: 16/10; border-radius: 10px; box-shadow: 0 0 0 1px rgb(0 0 0 / .1); }
+  .walls button.on { box-shadow: 0 0 0 3px #0a84ff; }
+  input[type=range] { accent-color: #0a84ff; width: 160px; }
+
+  /* Photos + Music + generic */
+  .pgrid { padding: 60px 8px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; align-content: start; }
+  .pgrid img.fav { outline: 2px solid #ff375f; outline-offset: -2px; }
+  .pgrid img { cursor: pointer; transition: filter .15s; }
+  .pgrid img:hover { filter: brightness(1.08); }
+  .ptools { left: 96px; right: 10px; justify-content: space-between; }
+  .ptools .cap button svg { width: 15px; height: 15px; }
+  .pgrid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
+  /* photo viewer: a layer of the window (not of the scrolling grid) */
+  .pview { position: absolute; inset: 0; background: #0b0b0c; color: #fff; display: none; z-index: 4; }
+  .pview.on { display: block; animation: pv-in .25s ease; }
+  @keyframes pv-in { from { opacity: 0; } }
+  .pview [data-img] { position: absolute; left: 16px; right: 16px; top: 60px; bottom: 84px; width: calc(100% - 32px); height: calc(100% - 144px); object-fit: contain; }
+  .win.fs .pview [data-img] { top: 0; bottom: 0; left: 0; right: 0; width: 100%; height: 100%; }
+  .pv-top { position: absolute; top: 9px; left: 96px; right: 10px; display: flex; justify-content: space-between; gap: 8px; z-index: 2; }
+  .pv-title { padding: 0 14px; font-size: 13px; }
+  .pv-top .liked { color: #ff375f; }
+  .pv-nav { position: absolute; top: 50%; margin-top: -22px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; z-index: 2; opacity: 0; transition: opacity .2s; }
+  .pview:hover .pv-nav { opacity: 1; }
+  .pv-nav svg { width: 18px; height: 18px; }
+  .pv-nav.prev { left: 14px; } .pv-nav.next { right: 14px; }
+  .pv-strip { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; max-width: calc(100% - 40px); height: 58px; padding: 5px; border-radius: 18px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; z-index: 2; }
+  .pv-strip img { width: 48px; height: 48px; flex: none; border-radius: 9px; object-fit: cover; opacity: .7; cursor: pointer; transition: opacity .15s, scale .25s cubic-bezier(.3,1.6,.5,1); }
+  .pv-strip img:hover { opacity: 1; }
+  .pv-strip img.cur { opacity: 1; outline: 2px solid #fff; outline-offset: -2px; scale: 1.06; }
+  .win.fs .pv-top, .win.fs .pv-strip, .win.fs .pv-nav { transition: opacity .25s; }
+  .win.fs .pview:not(:hover) .pv-top, .win.fs .pview:not(:hover) .pv-strip { opacity: 0; }
+  .music { position: absolute; inset: 0; display: grid; grid-template-columns: 200px 1fr; gap: 22px; align-items: center; padding: 40px 28px 24px; }
+  .music .art { width: 200px; height: 200px; border-radius: 16px; background: linear-gradient(135deg, #ff2d55, #ff9f0a); box-shadow: 0 12px 30px rgb(0 0 0 / .25); }
+  .music h3 { margin: 0; font-size: 22px; } .music p { margin: 4px 0 16px; color: var(--win-sub); }
+  .music .ctl { display: flex; gap: 18px; align-items: center; }
+  .music .ctl button svg { width: 26px; height: 26px; } .music .ctl .pp svg { width: 36px; height: 36px; }
+  .generic { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 40px; color: var(--win-sub); }
+  .generic svg { width: 96px; height: 96px; margin: 0 auto 14px; }
+  .generic b { display: block; color: var(--win-ink); font-size: 17px; margin-bottom: 6px; }
+
+  /* ---------------------------------------------------------------- control center (CSS glass: sits above windows) */
+  .cc { position: absolute; top: 38px; right: 10px; width: 300px; height: 486px; z-index: 400; pointer-events: none; }
+  .m { position: absolute; pointer-events: auto; transition: opacity .22s ease, translate .38s cubic-bezier(.3,1.3,.4,1); }
+  .cc.closed .m { opacity: 0; translate: 0 -10px; pointer-events: none; }
   .pill { border-radius: 32px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 10px; }
   .circle { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; }
   .circle svg, .pill .ic svg { width: 24px; height: 24px; }
-  .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; }
-  .on { background: rgb(255 255 255 / .94); color: #0a84ff; }
+  .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgb(var(--lg-fg) / .12); transition: background .2s, color .2s; }
+  .m.on .ic, .circle.on { background: rgb(255 255 255 / .95); color: #0a84ff; }
   .circle.on { box-shadow: 0 2px 10px rgb(0 0 0 / .12); }
   .pill b { display: block; font-size: 13px; font-weight: 600; }
   .pill small { display: block; font-size: 11.5px; opacity: .7; margin-top: 1px; }
   .np { border-radius: 32px; padding: 14px 14px 12px; display: flex; flex-direction: column; }
-  .np .art { width: 40px; height: 40px; border-radius: 9px; background: linear-gradient(135deg, #ff2d55, #ff9f0a); box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
-  .np b { font-size: 13px; margin-top: 10px; }
+  .np .art { width: 40px; height: 40px; border-radius: 9px; background: linear-gradient(135deg, #ff2d55, #ff9f0a); box-shadow: 0 2px 8px rgb(0 0 0 / .25); transition: filter .3s; }
+  .np b { font-size: 13px; margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .np small { font-size: 11.5px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .np .ctl { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding: 0 4px; }
-  .np .ctl svg { width: 22px; height: 22px; }
-  .np .ctl .play svg { width: 26px; height: 26px; }
+  .np .ctl { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding: 0 2px; }
+  .np .ctl button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; transition: background .15s; }
+  .np .ctl button:hover { background: rgb(var(--lg-fg) / .1); }
+  .np .ctl svg { width: 20px; height: 20px; }
+  .np .ctl .pp svg { width: 24px; height: 24px; }
   .wide { border-radius: 26px; padding: 12px 14px 0; }
   .wide b { font-size: 13px; font-weight: 600; }
   .slider { display: flex; align-items: center; gap: 10px; margin-top: 11px; }
   .slider svg { width: 14px; height: 14px; flex: none; opacity: .9; }
-  .track { flex: 1; height: 6px; border-radius: 3px; background: rgb(var(--lg-fg) / .22); position: relative; }
-  .track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: rgb(var(--lg-fg)); }
+  .track { flex: 1; height: 18px; position: relative; cursor: pointer; }
+  .track::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 6px; border-radius: 3px; background: rgb(var(--lg-fg) / .22); }
+  .track i { position: absolute; left: 0; top: 6px; height: 6px; border-radius: 3px; background: rgb(var(--lg-fg)); }
+  .track:hover::before, .track:hover i { top: 5px; height: 8px; border-radius: 4px; }
   .airplay { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--lg-fg) / .14); }
-  .airplay svg { width: 13px; height: 13px; opacity: 1; }
+  .airplay svg { width: 13px; height: 13px; }
   .edit { height: 26px; padding: 0 12px; border-radius: 13px; font-size: 11.5px; font-weight: 600; display: grid; place-items: center; }
 
-  /* menu-bar highlight behind the control center icon */
-  .mb-item.cc-btn.active { color: #fff; }
+  /* volume HUD */
+  .hud { position: absolute; top: 40px; right: 10px; width: 300px; height: 56px; border-radius: 28px; z-index: 450; display: flex; align-items: center; gap: 12px; padding: 0 18px; transition: opacity .25s, translate .35s cubic-bezier(.3,1.3,.4,1); }
+  .hud.closed { opacity: 0; translate: 0 -8px; pointer-events: none; }
+  .hud svg { width: 20px; height: 20px; flex: none; }
+  .hud .track { pointer-events: none; }
 
   /* ---------------------------------------------------------------- spotlight */
-  .spot { position: absolute; left: 50%; top: 24vh; width: min(660px, 90vw); height: 54px; margin-left: calc(min(660px, 90vw) / -2); border-radius: 27px; display: flex; align-items: center; gap: 12px; padding: 0 20px; z-index: 5; transition: opacity .2s; }
-  .spot.closed { opacity: 0; pointer-events: none; }
-  .spot svg { width: 22px; height: 22px; opacity: .6; flex: none; }
-  .spot input { flex: 1; border: 0; outline: 0; background: none; font: 400 22px/1 inherit; font-family: inherit; color: inherit; letter-spacing: -.01em; }
+  .spot { position: absolute; left: 50%; top: 22vh; width: min(660px, 90vw); translate: -50% 0; border-radius: 28px; z-index: 500; transition: opacity .2s, scale .3s cubic-bezier(.3,1.3,.4,1); overflow: hidden; }
+  .spot.closed { opacity: 0; scale: .96; pointer-events: none; }
+  .spot .field { height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 20px; }
+  .spot .field svg { width: 22px; height: 22px; opacity: .6; flex: none; }
+  .spot input { flex: 1; border: 0; outline: 0; background: none; font: 400 22px/1 inherit; font-family: inherit; letter-spacing: -.01em; }
   .spot input::placeholder { color: currentColor; opacity: .45; }
+  .results { border-top: 1px solid rgb(var(--lg-fg) / .1); padding: 6px; display: none; }
+  .spot.has .results { display: block; }
+  .res { height: 40px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; }
+  .res svg { width: 28px; height: 28px; }
+  .res small { margin-left: auto; opacity: .5; font-size: 12px; }
+  .res.active { background: #0a84ff; color: #fff; }
 
-  /* ---------------------------------------------------------------- dock */
-  .dock-wrap { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; z-index: 2; pointer-events: none; }
-  .dock { pointer-events: auto; height: calc(min(54px, calc((100vw - 150px) / 20)) + 14px); padding: 0 8px; border-radius: 26px; display: flex; align-items: center; gap: 4px; }
-  .app { --s: min(54px, calc((100vw - 150px) / 20)); position: relative; width: var(--s); height: var(--s); flex: none; transition: translate .18s ease; }
+  /* ---------------------------------------------------------------- dock (WebGPU glass) + magnification */
+  .dock-wrap { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; z-index: 200; pointer-events: none; }
+  .dock { pointer-events: auto; height: var(--dh); padding: 0 8px; border-radius: 26px; display: flex; align-items: flex-end; gap: 4px; padding-bottom: 7px; }
+  .app { position: relative; width: var(--s); height: var(--s); flex: none; }
   .app svg { width: 100%; height: 100%; filter: drop-shadow(0 1.5px 2px rgb(0 0 0 / .22)); }
   .app.run::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: rgb(var(--lg-fg) / .75); }
   .app.bounce { animation: bounce .9s cubic-bezier(.3,.6,.4,1) 2; }
+  .app:active svg { filter: drop-shadow(0 1.5px 2px rgb(0 0 0 / .22)) brightness(.7); }
   @keyframes bounce { 0%, 100% { translate: 0 0; } 40% { translate: 0 -22px; } 70% { translate: 0 0; } 85% { translate: 0 -5px; } }
-  .sep { width: 1px; height: 70%; margin: 0 6px; background: rgb(var(--lg-fg) / .22); flex: none; }
-  .tip { position: absolute; bottom: 92px; left: 0; height: 28px; padding: 0 13px; border-radius: 14px; display: grid; place-items: center; font-size: 13px; font-weight: 500; white-space: nowrap; z-index: 2; transition: left .25s cubic-bezier(.3,1.2,.4,1), opacity .15s; }
+  .sep { width: 1px; align-self: center; height: 70%; margin: 0 6px; background: rgb(var(--lg-fg) / .22); flex: none; }
+  .tip { position: absolute; left: 0; top: 0; height: 28px; padding: 0 13px; border-radius: 14px; display: grid; place-items: center; font-size: 13px; font-weight: 500; white-space: nowrap; z-index: 210; transition: opacity .15s; pointer-events: none; }
   .tip.closed { opacity: 0; }
 </style>
 </head>
 <body>
 <div class="desk" id="desk">
 
-  <header class="menubar">
+  <header class="menubar" id="menubar">
     <nav class="left" id="menus">
-      <div class="mb-item logo" aria-label="System menu"><svg viewBox="0 0 24 24"><path d="M12 2.5c3.2 3 5.2 6.2 5.2 9.6A5.2 5.2 0 0 1 12 17.3a5.2 5.2 0 0 1-5.2-5.2c0-3.4 2-6.6 5.2-9.6Zm0 14.8v4.2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
-      <div class="mb-item app" data-menu="Finder">Finder</div>
-      <div class="mb-item" data-menu="File">File</div>
-      <div class="mb-item" data-menu="Edit">Edit</div>
-      <div class="mb-item" data-menu="View">View</div>
-      <div class="mb-item" data-menu="Go">Go</div>
-      <div class="mb-item" data-menu="Window">Window</div>
-      <div class="mb-item" data-menu="Help">Help</div>
+      <button class="mb-item logo" data-menu="System" aria-label="System menu"><svg viewBox="0 0 24 24"><path d="M12 2.5c3.2 3 5.2 6.2 5.2 9.6A5.2 5.2 0 0 1 12 17.3a5.2 5.2 0 0 1-5.2-5.2c0-3.4 2-6.6 5.2-9.6Zm0 14.8v4.2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+      <button class="mb-item app" data-menu="App" id="appName">Finder</button>
+      <button class="mb-item" data-menu="File">File</button>
+      <button class="mb-item" data-menu="Edit">Edit</button>
+      <button class="mb-item" data-menu="View">View</button>
+      <button class="mb-item" data-menu="Go">Go</button>
+      <button class="mb-item" data-menu="Window">Window</button>
+      <button class="mb-item" data-menu="Help">Help</button>
     </nav>
     <div class="right">
-      <div class="mb-item"><svg viewBox="0 0 28 16" style="width:25px"><rect x="1" y="2.5" width="22" height="11" rx="3.4" stroke="currentColor" stroke-opacity=".45" fill="none" stroke-width="1.2"/><rect x="2.8" y="4.3" width="15" height="7.4" rx="1.8" fill="currentColor"/><path d="M24.6 6.3v3.4c.8-.3 1.3-1 1.3-1.7s-.5-1.4-1.3-1.7Z" fill="currentColor" fill-opacity=".45"/></svg></div>
-      <div class="mb-item"><svg viewBox="0 0 24 24"><path d="M12 18.6 9.6 16a3.4 3.4 0 0 1 4.8 0L12 18.6Zm-5-5.3a7 7 0 0 1 10 0l-1.6 1.7a4.8 4.8 0 0 0-6.8 0L7 13.3Zm-2.7-2.8a10.9 10.9 0 0 1 15.4 0L18 12.2a8.6 8.6 0 0 0-12 0l-1.7-1.7Z" fill="currentColor"/></svg></div>
+      <button class="mb-item timer-item" id="timerItem"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 13V8.5M10 2.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="timerText">5:00</span></button>
+      <button class="mb-item" data-status="battery" aria-label="Battery"><svg viewBox="0 0 28 16" style="width:25px"><rect x="1" y="2.5" width="22" height="11" rx="3.4" stroke="currentColor" stroke-opacity=".45" fill="none" stroke-width="1.2"/><rect x="2.8" y="4.3" width="15" height="7.4" rx="1.8" fill="currentColor"/><path d="M24.6 6.3v3.4c.8-.3 1.3-1 1.3-1.7s-.5-1.4-1.3-1.7Z" fill="currentColor" fill-opacity=".45"/></svg></button>
+      <button class="mb-item" data-status="wifi" aria-label="Wi-Fi"><svg viewBox="0 0 24 24" id="wifiIcon"><path d="M12 18.6 9.6 16a3.4 3.4 0 0 1 4.8 0L12 18.6Zm-5-5.3a7 7 0 0 1 10 0l-1.6 1.7a4.8 4.8 0 0 0-6.8 0L7 13.3Zm-2.7-2.8a10.9 10.9 0 0 1 15.4 0L18 12.2a8.6 8.6 0 0 0-12 0l-1.7-1.7Z" fill="currentColor"/></svg></button>
       <button class="mb-item" id="spotBtn" aria-label="Spotlight"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" stroke="currentColor" stroke-width="2.1" fill="none"/><path d="m15 15 4.6 4.6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></button>
-      <button class="mb-item cc-btn" id="ccBtn" aria-label="Control Center"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="6" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="16" cy="8" r="1.8" fill="currentColor"/><rect x="3" y="13" width="18" height="6" rx="3" fill="currentColor"/><circle cx="8" cy="16" r="1.8" fill="#4f7fd9"/></svg></button>
-      <div class="mb-item"><span class="avatar"></span></div>
-      <div class="mb-item time" id="clock"></div>
+      <button class="mb-item" id="ccBtn" aria-label="Control Center"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="6" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="16" cy="8" r="1.8" fill="currentColor"/><rect x="3" y="13" width="18" height="6" rx="3" fill="currentColor"/><circle cx="8" cy="16" r="1.8" fill="#4f7fd9"/></svg></button>
+      <button class="mb-item" data-status="user" aria-label="User"><span class="avatar"></span></button>
+      <button class="mb-item time" id="clock" data-status="clock"></button>
     </div>
   </header>
-
-  <div class="menu closed" id="menu"></div>
 
   <section class="widget cal" id="cal"></section>
   <section class="widget weather" id="weather">
@@ -138,247 +286,50 @@
       Partly Cloudy<br>H:16° L:7°
     </div>
   </section>
-  <section class="widget photo">
+  <section class="widget photo" id="photoWidget">
     <img src="https://picsum.photos/id/1011/700/340" alt="Memories" crossorigin="anonymous">
     <div class="cap">Lake Weekend · 2024</div>
   </section>
 
+  <div id="windows"></div>
+
   <aside class="cc closed" id="cc" aria-label="Control Center">
-    <div class="m pill" style="left:0;top:0;width:145px;height:64px"><span class="ic on"><svg viewBox="0 0 24 24"><path d="M12 18.6 9.6 16a3.4 3.4 0 0 1 4.8 0L12 18.6Zm-5-5.3a7 7 0 0 1 10 0l-1.6 1.7a4.8 4.8 0 0 0-6.8 0L7 13.3Zm-2.7-2.8a10.9 10.9 0 0 1 15.4 0L18 12.2a8.6 8.6 0 0 0-12 0l-1.7-1.7Z" fill="currentColor"/></svg></span><span><b>Wi‑Fi</b><small>Home</small></span></div>
+    <div class="m pill on" id="ccWifi" style="left:0;top:0;width:145px;height:64px"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 18.6 9.6 16a3.4 3.4 0 0 1 4.8 0L12 18.6Zm-5-5.3a7 7 0 0 1 10 0l-1.6 1.7a4.8 4.8 0 0 0-6.8 0L7 13.3Zm-2.7-2.8a10.9 10.9 0 0 1 15.4 0L18 12.2a8.6 8.6 0 0 0-12 0l-1.7-1.7Z" fill="currentColor"/></svg></span><span><b>Wi‑Fi</b><small id="wifiName">Home</small></span></div>
     <div class="m np" style="left:155px;top:0;width:145px;height:138px">
-      <div class="art"></div><b>Midnight Drive</b><small>Neon Harbor · Afterglow</small>
-      <div class="ctl"><svg viewBox="0 0 24 24"><path d="M11 6v12L3 12zm9 0v12l-8-6z" fill="currentColor"/></svg><span class="play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></span><svg viewBox="0 0 24 24"><path d="M13 6v12l8-6zM4 6v12l8-6z" fill="currentColor"/></svg></div>
+      <div class="art" id="npArt"></div><b id="npTitle">Midnight Drive</b><small id="npArtist">Neon Harbor · Afterglow</small>
+      <div class="ctl"><button data-np="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M11 6v12L3 12zm9 0v12l-8-6z" fill="currentColor"/></svg></button><button class="pp" data-np="play" aria-label="Play"><svg viewBox="0 0 24 24" id="npPP"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></button><button data-np="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M13 6v12l8-6zM4 6v12l8-6z" fill="currentColor"/></svg></button></div>
     </div>
-    <button class="m circle on" style="left:0;top:74px"><svg viewBox="0 0 24 24"><path d="m7 7.5 10 9-5 4.5V3l5 4.5-10 9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="m circle on" style="left:81px;top:74px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M8.2 15.8a5.4 5.4 0 1 1 7.6 0M5.4 18.6a9.4 9.4 0 1 1 13.2 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
-    <div class="m pill" style="left:0;top:148px;width:145px;height:64px"><span class="ic" style="background:rgb(var(--lg-fg) / .12)"><svg viewBox="0 0 24 24"><path d="M14.5 3.5a8.5 8.5 0 1 0 6 14.6A7 7 0 0 1 14.5 3.5Z" fill="currentColor"/></svg></span><span><b>Focus</b></span></div>
-    <button class="m circle" style="left:155px;top:148px"><svg viewBox="0 0 24 24"><rect x="9" y="5" width="12" height="14" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3.5 7v2M3.5 11.5v2M3.5 16v1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <button class="m circle" style="left:236px;top:148px"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><rect x="8" y="10" width="13" height="9" rx="2.5" stroke="currentColor" stroke-width="2" fill="rgb(0 0 0 / .001)"/></svg></button>
+    <button class="m circle on" data-toggle="Bluetooth" style="left:0;top:74px" aria-label="Bluetooth"><svg viewBox="0 0 24 24"><path d="m7 7.5 10 9-5 4.5V3l5 4.5-10 9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="m circle on" data-toggle="AirDrop" style="left:81px;top:74px" aria-label="AirDrop"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M8.2 15.8a5.4 5.4 0 1 1 7.6 0M5.4 18.6a9.4 9.4 0 1 1 13.2 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+    <div class="m pill" id="ccFocus" style="left:0;top:148px;width:145px;height:64px"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.5 3.5a8.5 8.5 0 1 0 6 14.6A7 7 0 0 1 14.5 3.5Z" fill="currentColor"/></svg></span><span><b>Focus</b><small id="focusState">Off</small></span></div>
+    <button class="m circle" data-toggle="Stage Manager" style="left:155px;top:148px" aria-label="Stage Manager"><svg viewBox="0 0 24 24"><rect x="9" y="5" width="12" height="14" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3.5 7v2M3.5 11.5v2M3.5 16v1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button class="m circle" data-toggle="Screen Mirroring" style="left:236px;top:148px" aria-label="Screen Mirroring"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><rect x="8" y="10" width="13" height="9" rx="2.5" stroke="currentColor" stroke-width="2" fill="rgb(0 0 0 / .001)"/></svg></button>
     <div class="m wide" style="left:0;top:222px;width:300px;height:68px"><b>Display</b>
-      <div class="slider"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><div class="track" data-slider><i style="width:62%"></i></div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div class="slider"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><div class="track" id="displayTrack"><i style="width:100%"></i></div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
     </div>
     <div class="m wide" style="left:0;top:300px;width:300px;height:68px"><b>Sound</b>
-      <div class="slider"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/></svg><div class="track" data-slider><i style="width:78%"></i></div><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span class="airplay"><svg viewBox="0 0 24 24"><path d="M6 17H4V5h16v12h-2M8 21h8l-4-5z" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg></span></div>
+      <div class="slider"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/></svg><div class="track" id="soundTrack"><i style="width:70%"></i></div><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><button class="airplay" id="airplay" aria-label="Output"><svg viewBox="0 0 24 24"><path d="M6 17H4V5h16v12h-2M8 21h8l-4-5z" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg></button></div>
     </div>
-    <button class="m circle" style="left:0;top:378px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
-    <button class="m circle" style="left:78.6px;top:378px"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><rect x="8" y="5.5" width="8" height="4" rx="1" fill="currentColor"/><path d="M8.5 13h1M12 13h0M15.5 13h0M8.5 17h0M12 17h0M15.5 17h0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-    <button class="m circle" style="left:157.3px;top:378px"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 13V8.5M10 2.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <button class="m circle" style="left:236px;top:378px"><svg viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M8.5 10.5h1.6l1-1.5h1.8l1 1.5h1.6v5h-7z" fill="currentColor"/></svg></button>
-    <button class="m edit" style="left:95px;top:458px;width:110px">Edit Controls</button>
+    <button class="m circle" id="ccDark" style="left:0;top:378px" aria-label="Dark Mode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    <button class="m circle" id="ccCalc" style="left:78.6px;top:378px" aria-label="Calculator"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><rect x="8" y="5.5" width="8" height="4" rx="1" fill="currentColor"/><path d="M8.5 13h0M12 13h0M15.5 13h0M8.5 17h0M12 17h0M15.5 17h0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button class="m circle" id="ccTimer" style="left:157.3px;top:378px" aria-label="Timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 13V8.5M10 2.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button class="m circle" id="ccShot" style="left:236px;top:378px" aria-label="Screenshot"><svg viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M8.5 10.5h1.6l1-1.5h1.8l1 1.5h1.6v5h-7z" fill="currentColor"/></svg></button>
+    <button class="m edit" id="ccEdit" style="left:95px;top:458px;width:110px">Edit Controls</button>
   </aside>
 
+  <div class="hud closed" id="hud"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><div class="track"><i id="hudBar" style="width:70%"></i></div></div>
+
   <div class="spot closed" id="spot">
-    <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-    <input id="spotInput" placeholder="Spotlight Search" autocomplete="off" spellcheck="false">
+    <div class="field"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <input id="spotInput" placeholder="Spotlight Search" autocomplete="off" spellcheck="false"></div>
+    <div class="results" id="results"></div>
   </div>
 
-  <div class="dock-wrap"><nav class="dock" id="dock"></nav></div>
+  <div class="dock-wrap" id="dockWrap"><nav class="dock" id="dock"></nav></div>
   <div class="tip closed" id="tip"></div>
+  <div class="dimmer" id="dim"></div>
+  <div class="flash" id="flash"></div>
 </div>
-
-<script type="module">
-  import { GlassLayer, applyGlass } from '../src/index.js';
-
-  const $ = s => document.querySelector(s);
-  const desk = $('#desk');
-
-  // ------------------------------------------------------------------ wallpaper (original, Tahoe-like wave)
-  const wall = document.createElement('canvas');
-  function paintWallpaper() {
-    const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
-    wall.width = Math.round(W * dpr); wall.height = Math.round(H * dpr);
-    const c = wall.getContext('2d');
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    let g = c.createLinearGradient(0, 0, W * .55, H);
-    g.addColorStop(0, '#f4ead2'); g.addColorStop(.32, '#d4e6ef'); g.addColorStop(.62, '#8cc2e8'); g.addColorStop(1, '#3f8ede');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    // main curve, from lower-left sweeping up to the top-right
-    const curve = (k = 0) => {
-      c.moveTo(-W * .1, H * (.98 + k));
-      c.bezierCurveTo(W * .25, H * (.82 + k), W * .42, H * (.55 + k), W * .58, H * (.3 + k));
-      c.bezierCurveTo(W * .7, H * (.12 + k), W * .85, H * (.02 + k), W * 1.1, H * (-.02 + k));
-    };
-    const blob = (fill, blur, k = 0) => {
-      c.save(); c.filter = `blur(${blur}px)`; c.beginPath(); curve(k);
-      c.lineTo(W * 1.2, H * 1.2); c.lineTo(-W * .2, H * 1.2); c.closePath(); c.fillStyle = fill; c.fill(); c.restore();
-    };
-    g = c.createLinearGradient(W * .3, H * .2, W * .9, H);
-    g.addColorStop(0, '#2f7ff0'); g.addColorStop(.45, '#0d49c7'); g.addColorStop(1, '#0a3a9e');
-    blob(g, 6);
-    // inner bands give the fabric-like folds
-    for (const [k, col, b] of [[.08, 'rgb(90 170 255 / .55)', 26], [.16, 'rgb(14 60 190 / .8)', 30], [.26, 'rgb(120 200 255 / .45)', 40], [.36, 'rgb(10 50 170 / .7)', 34]]) blob(col, b, k);
-    // light patches
-    const spot = (x, y, r, col) => { const rg = c.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgb(0 0 0 / 0)'); c.fillStyle = rg; c.fillRect(0, 0, W, H); };
-    spot(W * .95, H * .88, H * .45, 'rgb(190 230 255 / .75)');
-    spot(W * .12, H * .62, H * .3, 'rgb(40 150 230 / .5)');
-    spot(W * .78, H * .18, H * .35, 'rgb(120 200 255 / .45)');
-    // glossy edge along the curve
-    for (const [w, a, b] of [[34, .18, 18], [10, .35, 6], [2.5, .95, .8]]) {
-      c.save(); c.filter = `blur(${b}px)`; c.beginPath(); curve(-.004); c.strokeStyle = `rgb(255 255 255 / ${a})`; c.lineWidth = w; c.stroke(); c.restore();
-    }
-    for (let i = 1; i < 7; i++) {
-      c.save(); c.filter = `blur(${2 + i}px)`; c.beginPath(); curve(i * .035); c.strokeStyle = `rgb(${i % 2 ? '170 215 255' : '20 70 200'} / ${.35 - i * .03})`; c.lineWidth = 6 + i * 3; c.stroke(); c.restore();
-    }
-  }
-  paintWallpaper();
-  // menu bar text adapts to the wallpaper under it (one colour for the whole bar, like macOS)
-  function inkMenubar() {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 2;
-    const x = c.getContext('2d'); x.drawImage(wall, 0, 0, wall.width, wall.height * 30 / innerHeight, 0, 0, 64, 2);
-    const d = x.getImageData(0, 0, 64, 2).data; let L = 0;
-    for (let i = 0; i < d.length; i += 4) L += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
-    document.querySelector('.menubar').classList.toggle('ink', L / (d.length / 4) > 0.62);
-  }
-  inkMenubar();
-
-  const layer = await GlassLayer.create({ container: desk, backdrop: wall, animated: false, params: { merge: 6 }, light: 'pointer' });
-  addEventListener('resize', () => { paintWallpaper(); inkMenubar(); layer.refresh(); });
-
-  // ------------------------------------------------------------------ clock
-  const clock = $('#clock');
-  const tick = () => {
-    const d = new Date();
-    clock.textContent = `${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '')}  ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, '')}`;
-  };
-  tick(); setInterval(tick, 10000);
-
-  // ------------------------------------------------------------------ calendar widget
-  {
-    const d = new Date(), y = d.getFullYear(), m = d.getMonth();
-    const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), prev = new Date(y, m, 0).getDate();
-    let html = `<div class="month">${d.toLocaleDateString('en-US', { month: 'long' }).toUpperCase()}</div><table><tr>${'SMTWTFS'.split('').map(x => `<th>${x}</th>`).join('')}</tr>`;
-    let day = 1 - first;
-    for (let r = 0; r < 6; r++) {
-      html += '<tr>';
-      for (let c = 0; c < 7; c++, day++) {
-        const v = day < 1 ? prev + day : day > days ? day - days : day;
-        const cls = day < 1 || day > days ? 'dim' : day === d.getDate() ? 'today' : '';
-        html += `<td class="${cls}"><span>${v}</span></td>`;
-      }
-      html += '</tr>';
-      if (day > days) break;
-    }
-    $('#cal').innerHTML = html + '</table>';
-  }
-
-  // ------------------------------------------------------------------ dock icons (original artwork)
-  const sq = (a, b, glyph) => `<svg viewBox="0 0 100 100"><defs><linearGradient id="g${a.slice(1)}${b.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect x="4" y="4" width="92" height="92" rx="21" fill="url(#g${a.slice(1)}${b.slice(1)})"/><rect x="4.5" y="4.5" width="91" height="91" rx="20.5" fill="none" stroke="rgb(255 255 255 / .35)" stroke-width="1"/>${glyph}</svg>`;
-  const W = 'fill="#fff"';
-  const APPS = [
-    ['Files', sq('#5cc0ff', '#1d6fe2', `<path d="M24 32a5 5 0 0 1 5-5h14l6 6h22a5 5 0 0 1 5 5v28a5 5 0 0 1-5 5H29a5 5 0 0 1-5-5z" ${W}/><path d="M24 42h52" stroke="#1d6fe2" stroke-opacity=".25" stroke-width="3"/>`), true],
-    ['Apps', sq('#fbfbfd', '#d6d6dc', [0, 1, 2].flatMap(r => [0, 1, 2].map(c => `<rect x="${23 + c * 19}" y="${23 + r * 19}" width="15" height="15" rx="4.5" fill="${['#ff453a', '#ff9f0a', '#ffd60a', '#32d74b', '#64d2ff', '#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f'][r * 3 + c]}"/>`)).join(''))],
-    ['Browser', sq('#ffffff', '#e6e6eb', `<circle cx="50" cy="50" r="30" fill="#1e90ff"/><circle cx="50" cy="50" r="27" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="1.5 4.7" stroke-width="3"/><path d="m50 50 15-15-6 21z" fill="#ff3b30"/><path d="m50 50-15 15 6-21z" ${W}/>`), true],
-    ['Messages', sq('#6ee672', '#1fb13b', `<path d="M50 24c-16.6 0-30 10.7-30 24 0 7.6 4.4 14.4 11.3 18.8-.6 4.1-2.8 7.6-5.8 10.2 5.6.2 10.8-1.7 14.5-5 3.2.9 6.6 1.3 10 1.3 16.6 0 30-10.7 30-24S66.6 24 50 24Z" ${W}/>`), true],
-    ['Mail', sq('#55b8ff', '#1677ee', `<rect x="20" y="30" width="60" height="40" rx="6" ${W}/><path d="m21 32 29 21 29-21" stroke="#1677ee" stroke-width="3" fill="none" stroke-linejoin="round"/>`)],
-    ['Maps', sq('#8be08f', '#4cbf5c', `<path d="M4 64 96 40v14L4 78z" fill="#fff" fill-opacity=".85"/><path d="M58 4h14L52 96H38z" fill="#ffd60a" fill-opacity=".9"/><circle cx="62" cy="40" r="12" fill="#0a84ff" stroke="#fff" stroke-width="4"/>`)],
-    ['Photos', sq('#ffffff', '#f0f0f3', ['#ff9f0a', '#ffd60a', '#32d74b', '#30d5c8', '#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f'].map((c, i) => `<ellipse cx="50" cy="32" rx="10" ry="17" fill="${c}" fill-opacity=".85" transform="rotate(${i * 45} 50 50)" style="mix-blend-mode:multiply"/>`).join(''))],
-    ['Video', sq('#6ee672', '#1fb13b', `<rect x="18" y="34" width="44" height="32" rx="8" ${W}/><path d="m64 46 18-11v30L64 54z" ${W}/>`)],
-    ['Calendar', sq('#ffffff', '#f2f2f5', `<text x="50" y="34" text-anchor="middle" font-size="15" font-weight="600" fill="#ff3b30" font-family="system-ui,sans-serif">${new Date().toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</text><text x="50" y="78" text-anchor="middle" font-size="44" font-weight="300" fill="#1d1d1f" font-family="system-ui,sans-serif">${new Date().getDate()}</text>`)],
-    ['Contacts', sq('#d9d2c7', '#a99d8b', `<circle cx="52" cy="40" r="13" ${W}/><path d="M28 76c0-13 10.7-20 24-20s24 7 24 20z" ${W}/><rect x="16" y="28" width="6" height="12" rx="3" fill="#7d7266"/><rect x="16" y="46" width="6" height="12" rx="3" fill="#7d7266"/>`)],
-    ['Reminders', sq('#ffffff', '#f2f2f5', ['#0a84ff', '#ff9f0a', '#ff3b30'].map((c, i) => `<circle cx="28" cy="${32 + i * 18}" r="6" fill="none" stroke="${c}" stroke-width="3.5"/><rect x="40" y="${30 + i * 18}" width="36" height="4" rx="2" fill="#d1d1d6"/>`).join(''))],
-    ['Notes', sq('#ffffff', '#f6f6f6', `<rect x="4" y="4" width="92" height="26" rx="21" fill="#ffd60a"/><rect x="4" y="18" width="92" height="12" fill="#ffd60a"/>${[44, 56, 68, 80].map(y => `<path d="M16 ${y}h68" stroke="#d1d1d6" stroke-width="2"/>`).join('')}`)],
-    ['Music', sq('#ff6b7a', '#f9203e', `<path d="M40 30v34a8 8 0 1 1-6-7.7V30l32-7v33a8 8 0 1 1-6-7.7V31.6z" ${W}/>`), true],
-    ['Podcasts', sq('#d07ef5', '#8c3cf6', `<circle cx="50" cy="44" r="7" ${W}/><path d="M38 60a17 17 0 1 1 24 0M30 68a28 28 0 1 1 40 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="46" y="54" width="8" height="24" rx="4" ${W}/>`)],
-    ['Sheets', sq('#4bd97c', '#15a34a', `<rect x="26" y="52" width="10" height="22" rx="2" ${W}/><rect x="45" y="36" width="10" height="38" rx="2" ${W}/><rect x="64" y="26" width="10" height="48" rx="2" ${W}/>`)],
-    ['Writer', sq('#ffbf47', '#ff8800', `<path d="m30 70 4-14 28-28 10 10-28 28z" ${W}/><path d="M26 76h48" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`)],
-    ['Store', sq('#56c6ff', '#0a7cff', `<path d="M30 40h40l-3 34H33z" ${W}/><path d="M40 42v-6a10 10 0 0 1 20 0v6" stroke="#fff" stroke-width="4" fill="none"/>`)],
-    ['Settings', sq('#c2c2c8', '#80808a', `<circle cx="50" cy="50" r="24" fill="none" stroke="#45454d" stroke-width="10" stroke-dasharray="6 5.6"/><circle cx="50" cy="50" r="19" fill="#d8d8dd"/><circle cx="50" cy="50" r="8" fill="#8e8e96"/>`)],
-    null,
-    ['Downloads', sq('#9bd8ff', '#5ab3f2', `<path d="M22 34a5 5 0 0 1 5-5h14l6 6h26a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H27a5 5 0 0 1-5-5z" fill="#fff" fill-opacity=".9"/><path d="M50 42v18m-8-7 8 8 8-8" stroke="#3d9ce8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`)],
-    ['Trash', sq('#f2f5f8', '#c8d0d8', `<path d="M32 34h36l-3 42a4 4 0 0 1-4 4H39a4 4 0 0 1-4-4z" fill="#fff" stroke="#9aa3ad" stroke-width="2.5"/><path d="M28 32h44M43 32v-5h14v5" stroke="#9aa3ad" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 42v30M56 42v30" stroke="#c4cbd2" stroke-width="2.5"/>`)],
-  ];
-  const dock = $('#dock');
-  dock.innerHTML = APPS.map(a => a ? `<button class="app${a[2] ? ' run' : ''}" data-name="${a[0]}" aria-label="${a[0]}">${a[1]}</button>` : '<span class="sep"></span>').join('');
-
-  // ------------------------------------------------------------------ glass
-  layer.bind($('#cal'), { interactive: false });
-  layer.bind($('#weather'), { interactive: false, tint: [0.1, 0.34, 0.84, 0.82] });
-  layer.bind(dock, { interactive: false });
-  const tip = layer.bind($('#tip'), { interactive: false, hidden: true });
-  const ccMods = [...document.querySelectorAll('#cc .m')].map(el => layer.bind(el, { hidden: true, pressScale: el.classList.contains('circle') ? 1.1 : 1.04 }));
-  const ccPill = layer.bind($('#ccBtn'), { interactive: false, hidden: true });
-  // Menus and Spotlight open on top of widgets (DOM), which the GPU glass cannot see.
-  // They use the CSS route instead: backdrop-filter sees everything below, canvas included.
-  const overlay = { interactive: false, tone: 'light', lens: true };
-  applyGlass($('#spot'), { ...overlay, params: { veil: 0.42, frost: 14, shadow: 0.22, shadowBlur: 40 } });
-  applyGlass($('#menu'), { ...overlay, params: { veil: 0.6, frost: 16, shadow: 0.2, rimWidth: 1 } });
-  const spot = { show() {}, hide() {} }, menuGlass = spot;   // visibility comes from the .closed class
-
-  // ------------------------------------------------------------------ control center
-  const cc = $('#cc');
-  const setCC = open => {
-    cc.classList.toggle('closed', !open);
-    $('#ccBtn').classList.toggle('active', open);
-    // stagger like the real panel: modules materialize top to bottom
-    ccMods.forEach((h, i) => setTimeout(() => (open ? h.show() : h.hide()), open ? i * 14 : 0));
-    open ? ccPill.show() : ccPill.hide();
-  };
-  $('#ccBtn').onclick = e => { e.stopPropagation(); setMenu(null); setCC(cc.classList.contains('closed')); };
-  cc.addEventListener('click', e => {
-    e.stopPropagation();
-    const c = e.target.closest('.circle'); if (c) c.classList.toggle('on');
-  });
-  for (const t of document.querySelectorAll('[data-slider]')) {
-    const set = e => { const r = t.getBoundingClientRect(); t.firstElementChild.style.width = `${Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100))}%`; };
-    t.addEventListener('pointerdown', e => { t.setPointerCapture(e.pointerId); set(e); t.onpointermove = set; });
-    t.addEventListener('pointerup', () => (t.onpointermove = null));
-  }
-
-  // ------------------------------------------------------------------ spotlight
-  const spotEl = $('#spot');
-  const setSpot = open => { spotEl.classList.toggle('closed', !open); open ? spot.show() : spot.hide(); if (open) $('#spotInput').focus(); };
-  $('#spotBtn').onclick = e => { e.stopPropagation(); setSpot(spotEl.classList.contains('closed')); };
-  spotEl.onclick = e => e.stopPropagation();
-  addEventListener('keydown', e => {
-    if (e.key === 'Escape') { setSpot(false); setCC(false); setMenu(null); }
-    if (e.key === ' ' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setSpot(spotEl.classList.contains('closed')); }
-  });
-
-  // ------------------------------------------------------------------ menus
-  const MENUS = {
-    Finder: ['About Finder', '-', 'Settings…|⌘,', '-', 'Empty Trash…|⇧⌘⌫', '-', 'Hide Finder|⌘H', 'Hide Others|⌥⌘H'],
-    File: ['New Finder Window|⌘N', 'New Folder|⇧⌘N', 'New Tab|⌘T', 'Open|⌘O', '-', 'Get Info|⌘I', 'Rename', 'Compress', '-', 'Find|⌘F'],
-    Edit: ['Undo|⌘Z', 'Redo|⇧⌘Z', '-', 'Cut|⌘X', 'Copy|⌘C', 'Paste|⌘V', 'Select All|⌘A'],
-    View: ['as Icons|⌘1', 'as List|⌘2', 'as Columns|⌘3', 'as Gallery|⌘4', '-', 'Show Sidebar|⌃⌘S', 'Show Preview|⇧⌘P'],
-    Go: ['Back|⌘[', 'Forward|⌘]', '-', 'Recents|⇧⌘F', 'Documents|⇧⌘O', 'Desktop|⇧⌘D', 'Downloads|⌥⌘L', 'Home|⇧⌘H'],
-    Window: ['Minimize|⌘M', 'Zoom', 'Fill|⌃⌘F', 'Center|⌃⌘C', '-', 'Bring All to Front'],
-    Help: ['Search', '-', 'macOS Help', 'Keyboard Shortcuts'],
-  };
-  const menu = $('#menu');
-  let openMenu = null;
-  function setMenu(name, anchor) {
-    document.querySelectorAll('[data-menu]').forEach(m => m.classList.remove('sel'));
-    if (!name) { menu.classList.add('closed'); menuGlass.hide(); openMenu = null; return; }
-    openMenu = name;
-    menu.innerHTML = MENUS[name].map(x => x === '-' ? '<hr>' : `<div class="mi"><span>${x.split('|')[0]}</span><kbd>${x.split('|')[1] || ''}</kbd></div>`).join('');
-    menu.style.left = `${anchor.getBoundingClientRect().left - 4}px`;
-    menu.classList.remove('closed'); menuGlass.show();
-  }
-  document.querySelectorAll('[data-menu]').forEach(m => {
-    m.onclick = e => { e.stopPropagation(); setCC(false); openMenu === m.dataset.menu ? setMenu(null) : setMenu(m.dataset.menu, m); };
-    m.onpointerenter = () => { if (openMenu && openMenu !== m.dataset.menu) setMenu(m.dataset.menu, m); };
-  });
-  menu.onclick = e => { e.stopPropagation(); setMenu(null); };
-
-  document.addEventListener('click', () => { setCC(false); setSpot(false); setMenu(null); });
-
-  // ------------------------------------------------------------------ dock: tooltip glass slides between icons, launch bounce
-  const tipEl = $('#tip');
-  dock.addEventListener('pointerover', e => {
-    const a = e.target.closest('.app'); if (!a) return;
-    tipEl.textContent = a.dataset.name;
-    const r = a.getBoundingClientRect();
-    tipEl.style.left = `${r.left + r.width / 2 - tipEl.offsetWidth / 2}px`;
-    tipEl.classList.remove('closed'); tip.show();
-  });
-  dock.addEventListener('pointerleave', () => { tipEl.classList.add('closed'); tip.hide(); });
-  dock.addEventListener('click', e => {
-    const a = e.target.closest('.app'); if (!a) return;
-    e.stopPropagation();
-    if (!a.classList.contains('run')) { a.classList.add('bounce'); a.addEventListener('animationend', () => { a.classList.remove('bounce'); a.classList.add('run'); }, { once: true }); }
-  });
-
-  window.layer = layer;
-</script>
+<script type="module" src="macos.js"></script>
 </body>
 </html>

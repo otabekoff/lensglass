@@ -83,9 +83,22 @@ All lengths are CSS px. `layer.setParams({...})`, `layer.setPreset('clear')`, or
 | Shape | `cornerN` (2 = circular, > 2 continuous corners), `merge`, `sizeScaling` |
 | Variant | `variant` (0 regular, 1 clear) |
 
-**Demos** (`demos/`) show the library in realistic interfaces: a Tahoe-style desktop (WebGPU for
-widgets, Control Center and dock; CSS glass for menus and Spotlight that open over widgets), a
-magazine article, a music app window and an iPhone Photos screen (CSS route over live DOM).
+**Demos** (`demos/`): six realistic, fully interactive interfaces built on the library.
+
+| Demo | Route | What to try |
+|---|---|---|
+| `macos.html` Desktop | WebGPU (widgets) + CSS (dock, Control Center, menus, dialogs) | Dock magnification, Control Center, menu bar (hover between menus), right-click the desktop, Spotlight (⌃Space), Finder / Notes / Calculator / Settings / Photos / Music windows: drag, resize, zoom, tile, full screen, dark mode, wallpapers |
+| `article.html` Lumen | CSS over live DOM | Sliding nav pill, search, subscribe, share menu, text settings, listen mode, dark photo essay |
+| `music.html` Tempo | CSS over live DOM | Sidebar views and search, back/forward, playback, shuffle/repeat, seek, right-click songs, light/dark |
+| `photos.html` iPhone Photos | CSS over live DOM | Select mode, iOS menus, grid density, Collections, bottom search, viewer with share sheet, info, filters, delete, swipe |
+| `maps.html` Atlas Maps | WebGPU over a canvas map | Pan/zoom, search and categories, place cards, directions with route, map styles |
+| `controls.html` Controls | CSS over live DOM | Switch/slider knobs that become lenses, liquid segmented controls, popup menus, alerts, sheets, toasts |
+
+They share a small glass UI kit, `demos/shared/ui.js` (menus, popovers, dialogs, action sheets, toasts).
+
+**Mixing routes.** GPU glass is drawn on a canvas behind all DOM, so it can only sit at the bottom of the
+stack (widgets, map panels). Anything that must float above other DOM, such as app windows, menus or a dock
+above full-screen windows, uses the CSS route. The desktop demo does both.
 
 The **lab** (`lab/`) has a slider for each of these, plus 13 test surfaces and debug views.
 Use **Copy params** to get a JSON object you can pass straight to `params`.
@@ -103,7 +116,7 @@ Use **Copy params** to get a JSON object you can pass straight to `params`.
 src/core/      params.js (defaults, presets) · math.js (SDF, lens model, displacement bake, tone, springs)
 src/gpu/       renderer.js (WGSL shader) · glass-layer.js (GlassLayer)
 src/css/       glass-css.js (applyGlass, autoGlass) · css-layer.js (fallback) · styles.js
-demos/         macos.html · article.html · music.html · photos.html
+demos/         macos · article · music · photos · maps · controls, shared/ui.js
 examples/      gpu.html · css.html
 lab/           parameter lab with test surfaces
 docs/          RESEARCH.md: how Apple's material is built and how each layer maps to the shader

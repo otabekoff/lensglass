@@ -21,7 +21,18 @@
   .links { display: flex; gap: 2px; }
   .links a { height: 38px; padding: 0 14px; border-radius: 19px; display: flex; align-items: center; font-size: 14px; font-weight: 500; transition: background .2s; }
   .links a:hover { background: rgb(var(--lg-fg) / .07); }
-  .links a.active { background: rgb(var(--lg-fg) / .1); font-weight: 600; }
+  .links { position: relative; }
+  .links a { position: relative; z-index: 1; }
+  .links a.active { font-weight: 600; }
+  .links-pill { position: absolute; top: 0; height: 38px; border-radius: 19px; background: rgb(var(--lg-fg) / .1); transition: left .45s cubic-bezier(.3,1.3,.4,1), width .45s cubic-bezier(.3,1.3,.4,1); }
+  .subscribe { transition: filter .15s, scale .3s cubic-bezier(.3,1.6,.5,1); }
+  .subscribe:hover { filter: brightness(1.08); } .subscribe:active { scale: .96; }
+  article p.reading { background: rgb(10 132 255 / .09); box-shadow: 0 0 0 8px rgb(10 132 255 / .09); border-radius: 6px; transition: background .4s, box-shadow .4s; }
+  .card.flash { box-shadow: 0 0 0 3px var(--accent); }
+  .search-res { display: block; padding: 9px 10px; border-radius: 10px; font-size: 14px; color: inherit; text-decoration: none; }
+  .search-res:hover { background: rgb(var(--lg-fg) / .07); }
+  .pop-input { width: 100%; height: 38px; border-radius: 19px; border: 0; outline: none; padding: 0 14px; font: inherit; font-size: 15px; color: inherit; background: rgb(var(--lg-fg) / .08); }
+  .pop-btn { width: 100%; height: 38px; margin-top: 10px; border-radius: 19px; border: 0; background: var(--accent); color: #fff; font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; }
   .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; transition: background .2s; }
   .icon-btn:hover { background: rgb(var(--lg-fg) / .08); }
   .icon-btn svg { width: 19px; height: 19px; }
@@ -108,11 +119,11 @@
 <body>
 
 <nav class="nav" data-glass data-glass-static>
-  <a class="logo" href="#">Lumen</a>
-  <div class="links"><a href="#" class="active">Design</a><a href="#">Science</a><a href="#">Culture</a><a href="#">Technology</a></div>
-  <button class="icon-btn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.1" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></button>
+  <a class="logo" href="#" id="logo">Lumen</a>
+  <div class="links" id="links"><span class="links-pill" id="linksPill"></span><a href="#" class="active">Design</a><a href="#">Science</a><a href="#">Culture</a><a href="#">Technology</a></div>
+  <button class="icon-btn" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.1" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></button>
   <button class="icon-btn" id="theme" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg></button>
-  <button class="subscribe">Subscribe</button>
+  <button class="subscribe" id="subBtn">Subscribe</button>
 </nav>
 
 <header class="hero">
@@ -203,7 +214,7 @@
 <div class="toolbar" data-glass data-glass-static>
   <button class="icon-btn" id="fontBtn" aria-label="Text settings"><svg viewBox="0 0 24 24"><path d="M3 18 8 6l5 12M4.6 14.5h6.8M15 18l3.5-8.5L22 18M16 15.5h5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="icon-btn" id="save" aria-label="Save"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.5L5.5 20.5v-16a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></button>
-  <button class="icon-btn" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11v8.5h12V11" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="icon-btn" id="shareBtn" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11v8.5h12V11" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <span class="vr"></span>
   <button class="listen" id="listen"><span class="ring"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" stroke="currentColor" stroke-opacity=".18" stroke-width="2.5" fill="none"/><circle id="prog" cx="16" cy="16" r="14" stroke="#0a84ff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="88"/></svg><svg class="play" viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z" fill="currentColor"/></svg></span><span>Listen <small id="left">9 min left</small></span></button>
 </div>
@@ -211,52 +222,140 @@
 
 <script type="module">
   import { autoGlass, applyGlass, followPointerLight } from '../src/index.js';
+  import { menu, popover, dialog, toast } from './shared/ui.js';
 
   autoGlass();
   // a big card over a photo reads better with more frost and a stronger veil (as Apple does for large glass)
   applyGlass(document.getElementById('heroCard'), { interactive: false, params: { frost: 18, veil: 0.5, refraction: 1.2 } });
   followPointerLight();
 
-  const $ = s => document.querySelector(s);
-  // reading progress
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  // reading progress + back-to-top
   const prog = $('#prog'), left = $('#left'), art = document.documentElement;
   const onScroll = () => {
     const p = Math.min(1, scrollY / (art.scrollHeight - innerHeight));
-    prog.style.strokeDashoffset = 88 * (1 - p);
-    left.textContent = p > .98 ? 'Done' : `${Math.max(1, Math.round(9 * (1 - p)))} min left`;
+    if (!playing) prog.style.strokeDashoffset = 88 * (1 - p);
+    if (!playing) left.textContent = p > .98 ? 'Done' : `${Math.max(1, Math.round(9 * (1 - p)))} min left`;
     $('#topBtn').classList.toggle('hide', scrollY < innerHeight);
   };
-  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  addEventListener('scroll', onScroll, { passive: true });
 
   // table of contents follows the section in view
-  const links = [...document.querySelectorAll('#toc a')];
+  const links = $$('#toc a');
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
     links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
   }), { rootMargin: '-30% 0px -60% 0px' });
   for (const a of links) { const t = document.querySelector(a.getAttribute('href')); if (t) io.observe(t); }
 
+  // nav: sliding selection pill; a section jumps to its story in "More from Lumen"
+  const pill = $('#linksPill');
+  const placePill = a => { pill.style.left = `${a.offsetLeft}px`; pill.style.width = `${a.offsetWidth}px`; };
+  requestAnimationFrame(() => placePill($('#links a.active')));
+  addEventListener('resize', () => placePill($('#links a.active')));
+  $('#links').onclick = e => {
+    const a = e.target.closest?.('a'); if (!a) return; e.preventDefault();
+    $$('#links a').forEach(x => x.classList.toggle('active', x === a)); placePill(a);
+    if (a.textContent === 'Design') return scrollTo({ top: 0 });
+    const card = $$('.card').find(c => c.querySelector('small').textContent === a.textContent.toUpperCase());
+    if (card) { card.scrollIntoView({ block: 'center' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1400); }
+  };
+  $('#logo').onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+
+  // search: live results from the article's sections and paragraphs
+  $('#searchBtn').onclick = e => {
+    e.stopPropagation();
+    popover($('#searchBtn'), '<input class="pop-input" placeholder="Search this story"><div data-res style="margin-top:8px"></div>', {
+      align: 'end', width: 320, onOpen(el, close) {
+        const inp = el.querySelector('input'), res = el.querySelector('[data-res]');
+        const items = $$('article h2, article p, blockquote').map(n => ({ n, t: n.textContent.trim() }));
+        const snippet = (t, q) => { const i = Math.max(0, t.toLowerCase().indexOf(q) - 24); return '…' + t.slice(i, i + 72) + '…'; };
+        const show = () => {
+          const q = inp.value.trim().toLowerCase();
+          const hits = q ? items.filter(i => i.t.toLowerCase().includes(q)).slice(0, 5) : $$('article h2').map(n => ({ n, t: n.textContent }));
+          res.innerHTML = hits.length ? hits.map((h, i) => `<a class="search-res" href="#" data-i="${i}">${h.n.tagName === 'H2' ? '<b>' + h.t + '</b>' : snippet(h.t, q)}</a>`).join('') : '<div style="opacity:.6;font-size:14px;padding:8px 10px">No matches</div>';
+          res.onclick = ev => {
+            const a = ev.target.closest('[data-i]'); if (!a) return; ev.preventDefault();
+            const n = hits[+a.dataset.i].n; n.scrollIntoView({ block: 'center' });
+            n.animate([{ background: 'rgb(255 214 10 / .5)' }, { background: 'transparent' }], { duration: 1600 }); close();
+          };
+        };
+        inp.oninput = show; show(); setTimeout(() => inp.focus(), 30);
+      },
+    });
+  };
+
+  // subscribe: glass popover with a form
+  $('#subBtn').onclick = e => {
+    e.stopPropagation();
+    if ($('#subBtn').dataset.done) return toast('You’re already subscribed', { icon: 'info' });
+    popover($('#subBtn'), '<b style="font-size:16px">Get Lumen every Sunday</b><p style="font-size:13px;opacity:.7;margin:4px 0 12px">One long read, no noise. Unsubscribe anytime.</p><form><input class="pop-input" type="email" required placeholder="you@example.com"><button class="pop-btn">Subscribe</button></form>', {
+      align: 'end', width: 300, onOpen(el, close) {
+        el.querySelector('form').onsubmit = ev => { ev.preventDefault(); close(); $('#subBtn').textContent = 'Subscribed'; $('#subBtn').dataset.done = 1; toast('You’re subscribed'); };
+        setTimeout(() => el.querySelector('input').focus(), 30);
+      },
+    });
+  };
+
+  // toolbar
   $('#topBtn').onclick = () => scrollTo({ top: 0 });
-  $('#save').onclick = e => e.currentTarget.classList.toggle('saved');
-  $('#theme').onclick = () => document.body.classList.toggle('dark');
+  $('#save').onclick = e => {
+    const on = e.currentTarget.classList.toggle('saved');
+    e.currentTarget.querySelector('path').setAttribute('fill', on ? 'currentColor' : 'none');
+    toast(on ? 'Saved to Reading List' : 'Removed from Reading List', { icon: on ? 'check' : 'info', position: 'bottom' });
+  };
+  $('#shareBtn').onclick = e => {
+    e.stopPropagation();
+    menu($('#shareBtn'), [
+      { label: 'Copy Link', icon: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>', action: async () => { try { await navigator.clipboard.writeText(location.href); } catch {} toast('Link copied', { position: 'bottom' }); } },
+      { label: 'Email', icon: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="2" fill="none"/></svg>', action: () => (location.href = `mailto:?subject=${encodeURIComponent(document.title)}`) },
+      { label: 'Add to Reading List', action: () => $('#save').click() }, '-',
+      { label: 'Print…', action: () => print() },
+    ], { align: 'center' });
+  };
+  const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const MOON = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>';
+  $('#theme').onclick = () => { const dark = document.body.classList.toggle('dark'); $('#theme').innerHTML = dark ? SUN : MOON; };
   $('#fontBtn').onclick = e => { e.stopPropagation(); $('#fontPop').classList.toggle('hide'); };
-  document.addEventListener('click', e => { if (!e.target.closest('#fontPop')) $('#fontPop').classList.add('hide'); });
+  document.addEventListener('click', e => { if (!e.target.closest?.('#fontPop')) $('#fontPop').classList.add('hide'); });
   $('#sizes').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    document.querySelectorAll('#sizes button').forEach(x => x.classList.toggle('on', x === b));
-    document.querySelectorAll('article').forEach(a => (a.style.fontSize = b.dataset.s + 'px'));
+    const b = e.target.closest?.('button'); if (!b) return;
+    $$('#sizes button').forEach(x => x.classList.toggle('on', x === b));
+    $$('article').forEach(a => (a.style.fontSize = b.dataset.s + 'px'));
   };
   $('#faces').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    document.querySelectorAll('#faces button').forEach(x => x.classList.toggle('on', x === b));
+    const b = e.target.closest?.('button'); if (!b) return;
+    $$('#faces button').forEach(x => x.classList.toggle('on', x === b));
     const f = { sans: '', serif: '"New York", Georgia, serif', mono: 'ui-monospace, Menlo, Consolas, monospace' }[b.dataset.f];
-    document.querySelectorAll('article').forEach(a => (a.style.fontFamily = f));
+    $$('article').forEach(a => (a.style.fontFamily = f));
   };
-  let playing = false;
+
+  // listen: walks the story paragraph by paragraph; the ring shows listening progress
+  const paras = $$('article p');
+  let playing = false, idx = 0, timer = null;
+  const PLAY = '<path d="M6 3.5v17l15-8.5z" fill="currentColor"/>', PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/>';
+  const step = () => {
+    paras.forEach((p, i) => p.classList.toggle('reading', i === idx));
+    paras[idx].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    prog.style.strokeDashoffset = 88 * (1 - idx / (paras.length - 1));
+    left.textContent = `${Math.max(1, Math.round(9 * (1 - idx / paras.length)))} min left`;
+    if (++idx >= paras.length) setTimeout(stop, 3500);
+  };
+  const stop = () => { playing = false; clearInterval(timer); $('#listen .play').innerHTML = PLAY; paras.forEach(p => p.classList.remove('reading')); onScroll(); };
   $('#listen').onclick = () => {
-    playing = !playing;
-    $('#listen .play').innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/>' : '<path d="M6 3.5v17l15-8.5z" fill="currentColor"/>';
+    if (playing) return stop();
+    playing = true; $('#listen .play').innerHTML = PAUSE; if (idx >= paras.length) idx = 0;
+    step(); timer = setInterval(() => idx < paras.length && step(), 3500);
   };
+  onScroll();
+
+  // related stories open a reader card
+  $$('.card').forEach(c => c.onclick = async e => {
+    e.preventDefault();
+    const r = await dialog({ title: c.querySelector('b').textContent, message: `${c.querySelector('small').textContent} · 6 min read<br><br>This story isn’t in the demo, but you can keep it for later.`, icon: `<img src="${c.querySelector('img').src}" style="width:96px;height:64px;object-fit:cover;border-radius:12px" alt="">`, actions: [{ label: 'Close', role: 'cancel' }, { label: 'Read Later', role: 'default' }] });
+    if (r === 'Read Later') toast('Added to Reading List', { position: 'bottom' });
+  });
 </script>
+
 </body>
 </html>
