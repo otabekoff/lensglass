@@ -23,6 +23,8 @@ export interface GlassLayerOptions {
   /** Element the glass canvas fills; it becomes the backdrop area. */
   container: HTMLElement;
   backdrop?: BackdropSource;
+  /** Re-upload the backdrop every frame (default: true for video, canvas and draw functions). */
+  animated?: boolean;
   fit?: 'cover' | 'contain' | 'fill';
   preset?: Preset;
   params?: Partial<GlassParams>;
@@ -38,6 +40,8 @@ export interface BindOptions {
   tint?: [number, number, number, number];
   interactive?: boolean;
   pressScale?: number;
+  /** Start dematerialized; call show() to bring the glass in. */
+  hidden?: boolean;
 }
 export interface BoundGlass {
   element: HTMLElement;
@@ -65,7 +69,7 @@ interface LayerApi {
   setParams(p: Partial<GlassParams>): void;
   setPreset(preset: Preset, overrides?: Partial<GlassParams>): void;
   setLight(mode: LightMode): void;
-  setBackdrop(src: BackdropSource): void;
+  setBackdrop(src: BackdropSource, o?: { animated?: boolean }): void;
   refresh(): void;
   destroy(): void;
 }
@@ -80,7 +84,7 @@ export class GlassLayer implements LayerApi {
   setParams(p: Partial<GlassParams>): void;
   setPreset(preset: Preset, overrides?: Partial<GlassParams>): void;
   setLight(mode: LightMode): void;
-  setBackdrop(src: BackdropSource): void;
+  setBackdrop(src: BackdropSource, o?: { animated?: boolean }): void;
   refresh(): void;
   destroy(): void;
 }
@@ -95,7 +99,7 @@ export class CssGlassLayer implements LayerApi {
   setParams(p: Partial<GlassParams>): void;
   setPreset(preset: Preset, overrides?: Partial<GlassParams>): void;
   setLight(mode: LightMode): void;
-  setBackdrop(src: BackdropSource): void;
+  setBackdrop(src: BackdropSource, o?: { animated?: boolean }): void;
   refresh(): void;
   destroy(): void;
 }

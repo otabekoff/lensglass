@@ -2,7 +2,7 @@
 // Draws a backdrop (any canvas / image / video) and up to MAX_SHAPES glass shapes on top,
 // merged with a smooth-min union. See docs/RESEARCH.md for the layer model.
 
-export const MAX_SHAPES = 12;
+export const MAX_SHAPES = 32;
 const GLOBAL_FLOATS = 32;          // 8 vec4
 const SHAPE_FLOATS = 16;           // 4 vec4
 const UNIFORM_FLOATS = GLOBAL_FLOATS + MAX_SHAPES * SHAPE_FLOATS;

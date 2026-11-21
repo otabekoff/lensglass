@@ -83,6 +83,10 @@ All lengths are CSS px. `layer.setParams({...})`, `layer.setPreset('clear')`, or
 | Shape | `cornerN` (2 = circular, > 2 continuous corners), `merge`, `sizeScaling` |
 | Variant | `variant` (0 regular, 1 clear) |
 
+**Demos** (`demos/`) show the library in realistic interfaces: a Tahoe-style desktop (WebGPU for
+widgets, Control Center and dock; CSS glass for menus and Spotlight that open over widgets), a
+magazine article, a music app window and an iPhone Photos screen (CSS route over live DOM).
+
 The **lab** (`lab/`) has a slider for each of these, plus 13 test surfaces and debug views.
 Use **Copy params** to get a JSON object you can pass straight to `params`.
 
@@ -99,6 +103,7 @@ Use **Copy params** to get a JSON object you can pass straight to `params`.
 src/core/      params.js (defaults, presets) · math.js (SDF, lens model, displacement bake, tone, springs)
 src/gpu/       renderer.js (WGSL shader) · glass-layer.js (GlassLayer)
 src/css/       glass-css.js (applyGlass, autoGlass) · css-layer.js (fallback) · styles.js
+demos/         macos.html · article.html · music.html · photos.html
 examples/      gpu.html · css.html
 lab/           parameter lab with test surfaces
 docs/          RESEARCH.md: how Apple's material is built and how each layer maps to the shader
@@ -115,7 +120,7 @@ npm run typecheck  # validate index.d.ts
 
 ## Limits
 
-* Up to 12 glass shapes per `GlassLayer`.
+* Up to 32 glass shapes per `GlassLayer`.
 * The GPU route needs a backdrop it can read: it cannot see arbitrary DOM behind it. Use the CSS
   route for that.
 * CSS route tone sampling reads solid background colours. Over images it keeps its current tone;

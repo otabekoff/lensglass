@@ -122,6 +122,8 @@ function kickTone() { if (!toneRaf && autoTone.size) { toneLast = performance.no
 if (typeof window !== 'undefined') {
   addEventListener('scroll', kickTone, { passive: true, capture: true });
   addEventListener('resize', kickTone);
+  // also catch changes nothing announces (theme classes, swapped content, animations)
+  setInterval(() => { if (!document.hidden) kickTone(); }, 400);
 }
 
 // ---------------------------------------------------------------- the controller
