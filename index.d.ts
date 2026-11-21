@@ -1,4 +1,4 @@
-// Type definitions for lensglass 0.1
+// Type definitions for @mohirlab/lensglass 0.1
 
 export interface GlassParams {
   refraction: number; bezel: number; thickness: number; depth: number; ior: number; profile: number;
@@ -16,7 +16,7 @@ export function resolveParams(preset?: Preset, overrides?: Partial<GlassParams>)
 
 // ---------------------------------------------------------------- GPU route
 export type BackdropDraw = (ctx: CanvasRenderingContext2D, width: number, height: number, time: number) => void;
-export type BackdropSource = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | ImageBitmap | string | BackdropDraw;
+export type BackdropSource = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | ImageBitmap | OffscreenCanvas | string | BackdropDraw;
 export type LightMode = 'pointer' | 'auto' | 'device' | number;
 
 export interface GlassLayerOptions {
@@ -71,12 +71,14 @@ interface LayerApi {
   setParams(p: Partial<GlassParams>): void;
   setPreset(preset: Preset, overrides?: Partial<GlassParams>): void;
   setLight(mode: LightMode): void;
-  setBackdrop(src: BackdropSource, o?: { animated?: boolean }): void;
+  setBackdrop(src: BackdropSource | null, o?: { animated?: boolean }): void;
   refresh(): void;
   destroy(): void;
 }
 export class GlassLayer implements LayerApi {
+  /** Prefer `GlassLayer.create()`: it sets up WebGPU and falls back to the CSS route. */
   static create(o: GlassLayerOptions): Promise<GlassLayer | CssGlassLayer>;
+  private constructor(o: GlassLayerOptions);
   readonly mode: 'gpu';
   readonly container: HTMLElement;
   readonly canvas: HTMLCanvasElement;
@@ -86,7 +88,7 @@ export class GlassLayer implements LayerApi {
   setParams(p: Partial<GlassParams>): void;
   setPreset(preset: Preset, overrides?: Partial<GlassParams>): void;
   setLight(mode: LightMode): void;
-  setBackdrop(src: BackdropSource, o?: { animated?: boolean }): void;
+  setBackdrop(src: BackdropSource | null, o?: { animated?: boolean }): void;
   refresh(): void;
   destroy(): void;
 }
@@ -101,7 +103,7 @@ export class CssGlassLayer implements LayerApi {
   setParams(p: Partial<GlassParams>): void;
   setPreset(preset: Preset, overrides?: Partial<GlassParams>): void;
   setLight(mode: LightMode): void;
-  setBackdrop(src: BackdropSource, o?: { animated?: boolean }): void;
+  setBackdrop(src: BackdropSource | null, o?: { animated?: boolean }): void;
   refresh(): void;
   destroy(): void;
 }
@@ -131,12 +133,20 @@ export interface CssGlassOptions {
   radius?: number;
   /** Force the SVG lensing on/off (default: on in Chromium). */
   lens?: boolean;
+  /** Start dematerialized: the element's content stays visible, only the glass is off. */
+  hidden?: boolean;
+}
+export interface CssGlassUpdate extends CssGlassOptions {
+  /** Make `params` the complete set of overrides instead of merging them. */
+  replace?: boolean;
 }
 export class CssGlass {
   constructor(el: HTMLElement, o?: CssGlassOptions);
   readonly el: HTMLElement;
   params: GlassParams;
-  update(o: CssGlassOptions): void;
+  update(o: CssGlassUpdate): void;
+  /** Dematerialize / materialize the glass; content stays visible. */
+  setHidden(hidden: boolean): void;
   setLight(radians: number): void;
   destroy(): void;
 }

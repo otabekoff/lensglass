@@ -1,0 +1,11 @@
+:root {
+  --vp-c-brand-1: #0a84ff;
+  --vp-c-brand-2: #3d9bff;
+  --vp-c-brand-3: #0a84ff;
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #0a84ff 10%, #bf5af2 55%, #ff375f);
+  --vp-home-hero-image-background-image: radial-gradient(circle at 30% 30%, #64d2ff 0%, transparent 55%), radial-gradient(circle at 70% 70%, #bf5af2 0%, transparent 55%);
+  --vp-home-hero-image-filter: blur(48px);
+}
+.dark { --vp-c-brand-1: #3d9bff; }
+.lg-demo-note { font-size: 13px; color: var(--vp-c-text-2); }

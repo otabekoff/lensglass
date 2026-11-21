@@ -3,3 +3,10 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+dist/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+docs/public/demos/
+docs/public/lab/
+docs/public/examples/
+docs/public/src/
