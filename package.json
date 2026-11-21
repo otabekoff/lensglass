@@ -1,52 +1,94 @@
 {
-  "name": "lensglass",
+  "name": "@mohirlab/lensglass",
   "version": "0.1.0",
-  "description": "Apple-style Liquid Glass for the web: WebGPU lensing renderer plus a CSS/SVG route for live DOM.",
+  "description": "Apple-style Liquid Glass for the web: real refraction with a WebGPU renderer, plus a CSS/SVG route for glass over live DOM.",
   "type": "module",
-  "main": "./src/index.js",
+  "main": "./dist/lensglass.cjs",
   "module": "./src/index.js",
   "types": "./index.d.ts",
+  "unpkg": "./dist/lensglass.iife.min.js",
+  "jsdelivr": "./dist/lensglass.iife.min.js",
   "exports": {
     ".": {
       "types": "./index.d.ts",
+      "import": "./src/index.js",
+      "require": "./dist/lensglass.cjs",
       "default": "./src/index.js"
     },
-    "./core": "./src/core/math.js",
-    "./params": "./src/core/params.js",
-    "./css": "./src/css/glass-css.js",
-    "./gpu": "./src/gpu/glass-layer.js",
-    "./renderer": "./src/gpu/renderer.js"
+    "./core": {
+      "types": "./index.d.ts",
+      "default": "./src/core/math.js"
+    },
+    "./params": {
+      "types": "./index.d.ts",
+      "default": "./src/core/params.js"
+    },
+    "./css": {
+      "types": "./index.d.ts",
+      "default": "./src/css/glass-css.js"
+    },
+    "./gpu": {
+      "types": "./index.d.ts",
+      "default": "./src/gpu/glass-layer.js"
+    },
+    "./renderer": {
+      "types": "./index.d.ts",
+      "default": "./src/gpu/renderer.js"
+    },
+    "./bundle": "./dist/lensglass.min.js",
+    "./package.json": "./package.json"
   },
   "files": [
     "src",
+    "dist",
     "index.d.ts",
     "README.md",
     "LICENSE",
-    "docs"
+    "CHANGELOG.md"
   ],
-  "sideEffects": [
-    "./src/css/glass-css.js"
-  ],
+  "sideEffects": false,
   "scripts": {
+    "build": "node scripts/build.mjs",
     "test": "node --test",
     "typecheck": "tsc -p tsconfig.json",
-    "start": "python -m http.server 5173"
+    "check": "npm run typecheck && npm test && npm run build && node scripts/check-dist.mjs",
+    "start": "python -m http.server 5173",
+    "docs:dev": "node scripts/copy-demos.mjs && vitepress dev docs",
+    "docs:build": "node scripts/copy-demos.mjs && vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "prepare": "node scripts/build.mjs",
+    "prepublishOnly": "npm run check"
   },
   "keywords": [
     "liquid-glass",
     "glassmorphism",
+    "glass",
     "webgpu",
     "refraction",
     "backdrop-filter",
     "svg-filter",
+    "apple",
+    "ios",
     "ui"
   ],
+  "author": "Mohirlab",
   "license": "MIT",
-  "engines": {
-    "node": ">=22"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/otabekoff/lensglass.git"
+  },
+  "homepage": "https://otabekoff.github.io/lensglass/",
+  "bugs": {
+    "url": "https://github.com/otabekoff/lensglass/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "devDependencies": {
     "@webgpu/types": "^0.1.74",
-    "typescript": "^5.9.3"
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vitepress": "^1.6.4"
   }
 }

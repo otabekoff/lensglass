@@ -7,6 +7,7 @@ import { bakeDisplacement, luma255, ToneTracker } from '../core/math.js';
 import { injectStyles } from './styles.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const HAS_DOM = typeof window !== 'undefined' && typeof document !== 'undefined';
 let defs = null, uid = 0;
 
 /** True where backdrop-filter accepts url(#svg) (Chromium-based browsers). */
@@ -71,23 +72,46 @@ function buildFilter(id, w, h, r, p) {
   return f;
 }
 
-function lightDeg(rad) {
+export function lightDeg(rad) {
   // screen-space light direction (y down) → CSS conic-gradient angle (0deg = up, clockwise)
   return (Math.atan2(Math.cos(rad), -Math.sin(rad)) * 180 / Math.PI + 360) % 360;
 }
 
 // ---------------------------------------------------------------- DOM luminance sampling
+// Any CSS colour (rgb, hsl, oklch, lab, color(), named…) is resolved by letting a 1×1 canvas paint it.
+const colorCache = new Map();
+let colorCtx = null;
 function parseColor(str) {
-  const m = str.match(/rgba?\(([^)]+)\)/);
-  if (!m) return null;
-  const v = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
-  return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 };
+  if (!str || str === 'transparent' || str === 'rgba(0, 0, 0, 0)') return { r: 0, g: 0, b: 0, a: 0 };
+  let c = colorCache.get(str);
+  if (c) return c;
+  const m = str.match(/^rgba?\(([^)]+)\)$/);
+  if (m) {
+    const v = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
+    c = { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? (m[1].includes('%') && v[3] > 1 ? v[3] / 100 : v[3]) : 1 };
+  } else {
+    colorCtx ||= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+    colorCtx.clearRect(0, 0, 1, 1);
+    colorCtx.fillStyle = '#000'; colorCtx.fillStyle = str;
+    colorCtx.fillRect(0, 0, 1, 1);
+    const d = colorCtx.getImageData(0, 0, 1, 1).data;
+    c = { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+  }
+  if (colorCache.size > 256) colorCache.clear();
+  colorCache.set(str, c);
+  return c;
+}
+// what the browser paints behind a transparent root: white, unless the page opts into dark
+function canvasLuma() {
+  const scheme = getComputedStyle(document.documentElement).colorScheme || '';
+  const dark = /\bdark\b/.test(scheme) && (!/\blight\b/.test(scheme) || matchMedia('(prefers-color-scheme: dark)').matches);
+  return dark ? 0.07 : 1;
 }
 
 /**
  * Estimate the luminance of the page *behind* `el` by walking the element stack under a few
  * points and taking the first opaque background colour. Returns null when only media
- * (img/video/canvas) or gradients are found.
+ * (img/video/canvas) is found.
  */
 export function sampleDomLuminance(el) {
   const b = el.getBoundingClientRect();
@@ -97,34 +121,49 @@ export function sampleDomLuminance(el) {
   for (const [fx, fy] of pts) {
     const x = b.left + b.width * fx, y = b.top + b.height * fy;
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+    let found = false;
     for (const node of document.elementsFromPoint(x, y)) {
       if (node === el || el.contains(node) || node.closest?.('.lg')) continue;
-      if (/^(IMG|VIDEO|CANVAS|IFRAME)$/.test(node.tagName)) break;
+      if (/^(IMG|VIDEO|CANVAS|IFRAME)$/.test(node.tagName)) { found = true; break; }
       const c = parseColor(getComputedStyle(node).backgroundColor);
-      if (c && c.a > 0.5) { sum += luma255(c.r, c.g, c.b); n++; break; }
-      if (node === document.documentElement) { sum += matchMedia('(prefers-color-scheme: dark)').matches ? 0.05 : 1; n++; }
+      if (c.a > 0.5) { sum += luma255(c.r, c.g, c.b); n++; found = true; break; }
     }
+    if (!found) { sum += canvasLuma(); n++; }
   }
   return n ? sum / n : null;
 }
 
-// shared tone loop for all elements with tone "auto"
+// ---------------------------------------------------------------- shared tone loop
+// Listeners and the safety interval only exist while some glass uses automatic tone.
 const autoTone = new Set();
-let toneRaf = 0, toneLast = 0;
+let toneRaf = 0, toneLast = 0, toneInterval = 0;
 function toneTick(now) {
   toneRaf = 0;
-  const dt = Math.min(0.1, (now - toneLast) / 1000 || 0.016); toneLast = now;
+  const dt = Math.max(0, Math.min(0.1, (now - toneLast) / 1000 || 0.016)); toneLast = now;
   let pending = false;
   for (const g of autoTone) if (g._updateTone(dt)) pending = true;
   if (pending) toneRaf = requestAnimationFrame(toneTick);
 }
 function kickTone() { if (!toneRaf && autoTone.size) { toneLast = performance.now(); toneRaf = requestAnimationFrame(toneTick); } }
-if (typeof window !== 'undefined') {
+const onInterval = () => { if (!document.hidden) kickTone(); };
+function trackTone(g) {
+  autoTone.add(g);
+  if (toneInterval || !HAS_DOM) return;
   addEventListener('scroll', kickTone, { passive: true, capture: true });
   addEventListener('resize', kickTone);
   // also catch changes nothing announces (theme classes, swapped content, animations)
-  setInterval(() => { if (!document.hidden) kickTone(); }, 400);
+  toneInterval = setInterval(onInterval, 400);
 }
+function untrackTone(g) {
+  autoTone.delete(g);
+  if (autoTone.size || !toneInterval) return;
+  removeEventListener('scroll', kickTone, { capture: true });
+  removeEventListener('resize', kickTone);
+  clearInterval(toneInterval); toneInterval = 0;
+  cancelAnimationFrame(toneRaf); toneRaf = 0;
+}
+
+const OWN_VARS = ['--lg-veil', '--lg-spec', '--lg-rim', '--lg-shadow', '--lg-shadow-blur', '--lg-shadow-y', '--lg-inner', '--lg-light', '--lg-fg', '--lg-px', '--lg-py'];
 
 // ---------------------------------------------------------------- the controller
 export class CssGlass {
@@ -133,19 +172,23 @@ export class CssGlass {
    * @param {object} [o]
    * @param {string|object} [o.preset]
    * @param {object} [o.params]
-   * @param {'auto'|'light'|'dark'|(() => number)} [o.tone] auto = sample the DOM behind
+   * @param {'auto'|'light'|'dark'|(() => number|null)} [o.tone] auto = sample the DOM behind
    * @param {boolean} [o.interactive]
    * @param {number} [o.radius] override the element's border-radius for the lens shape
    * @param {boolean} [o.lens] force SVG lensing on/off (default: on where supported)
+   * @param {boolean} [o.hidden] start with the glass dematerialized (content stays visible)
    */
   constructor(el, o = {}) {
-    injectStyles();
+    if (!el) throw new Error('applyGlass: element is required');
+    injectStyles(el.ownerDocument);
     this.el = el;
     this.o = { tone: 'auto', interactive: true, lens: supportsSvgBackdrop, ...o };
     this.params = resolveParams(this.o.preset || 'regular', this.o.params);
     this.id = `lg-f-${++uid}`;
     this.tracker = new ToneTracker();
+    this._gen = 0;
     el.classList.add('lg');
+    if (this.o.hidden) el.classList.add('lg-hidden');
     if (this.o.interactive) this._bindPress();
     // re-bake the lens when the size changes; throttled so CSS size transitions stay smooth
     this._ro = new ResizeObserver(() => {
@@ -153,37 +196,50 @@ export class CssGlass {
       this._t = setTimeout(() => { this._t = 0; this._rebuild(); }, 80);
     });
     this._ro.observe(el);
-    this._gen = 0;
-    if (this.o.tone === 'auto' || typeof this.o.tone === 'function') { autoTone.add(this); kickTone(); }
+    if (this.o.tone === 'auto' || typeof this.o.tone === 'function') { trackTone(this); kickTone(); }
     else el.dataset.lgTone = this.o.tone;
     this._apply();
     // decide the tone synchronously so the first painted frame is already right
     if (autoTone.has(this)) this._updateTone(1);
   }
 
+  /**
+   * Change options. `params` merge into the current overrides unless `replace: true`,
+   * which makes them the complete set of overrides on top of the preset.
+   */
   update(o = {}) {
-    // keep the caller's own overrides; a new preset must not be masked by the old resolved values
-    const params = { ...this.o.params, ...o.params };
+    if (this._destroyed) return;
+    const params = o.replace ? { ...o.params } : { ...this.o.params, ...o.params };
+    const wasAuto = autoTone.has(this);
     Object.assign(this.o, o, { params });
-    if (o.preset || o.params) this.params = resolveParams(this.o.preset || 'regular', params);
+    delete this.o.replace;
+    this.params = resolveParams(this.o.preset || 'regular', params);
+    if ('interactive' in o) this._setInteractive(!!o.interactive);
+    if ('hidden' in o) this.setHidden(!!o.hidden);
+    if ('tone' in o) {
+      const auto = o.tone === 'auto' || typeof o.tone === 'function';
+      if (auto && !wasAuto) trackTone(this);
+      if (!auto) { untrackTone(this); this.el.dataset.lgTone = o.tone; }
+    }
     this._apply();
     kickTone();
   }
 
+  /** Dematerialize / materialize the glass. The element's content stays visible. */
+  setHidden(hidden) { this.el.classList.toggle('lg-hidden', hidden); }
+
   destroy() {
+    if (this._destroyed) return;
+    this._destroyed = true;
     this._ro.disconnect(); clearTimeout(this._t);
-    autoTone.delete(this);
+    untrackTone(this);
     this.filter?.remove();
     const el = this.el;
-    el.classList.remove('lg', 'lg-interactive', 'lg-pressed');
+    this._setInteractive(false);
+    el.classList.remove('lg', 'lg-hidden');
     for (const k of ['backdropFilter', 'webkitBackdropFilter']) el.style[k] = '';
-    for (const k of ['--lg-veil', '--lg-spec', '--lg-rim', '--lg-shadow', '--lg-shadow-blur', '--lg-shadow-y', '--lg-inner', '--lg-light', '--lg-fg']) el.style.removeProperty(k);
+    for (const k of OWN_VARS) el.style.removeProperty(k);
     delete el.dataset.lgTone; delete el.dataset.lgVariant;
-    if (this._down) {
-      el.removeEventListener('pointerdown', this._down);
-      el.removeEventListener('pointermove', this._move);
-      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.removeEventListener(ev, this._up);
-    }
   }
 
   /** Light direction in radians (screen space, y down), same as params.lightAngle. */
@@ -204,6 +260,7 @@ export class CssGlass {
   }
 
   _rebuild(force) {
+    if (this._destroyed) return;
     const el = this.el, p = this.params;
     const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
     if (!w || !h) return;
@@ -233,14 +290,26 @@ export class CssGlass {
   }
 
   _updateTone(dt) {
-    let L = typeof this.o.tone === 'function' ? this.o.tone() : sampleDomLuminance(this.el);
-    if (L == null) return false;
+    const L = typeof this.o.tone === 'function' ? this.o.tone() : sampleDomLuminance(this.el);
+    if (L == null || Number.isNaN(L)) return false;
     const r = this.el.getBoundingClientRect();
     this.tracker.large = Math.min(r.width, r.height) > 150;
     const v = this.tracker.update(L, dt);
     const tone = this.tracker.target > 0.5 ? 'dark' : 'light';
     if (this.el.dataset.lgTone !== tone) this.el.dataset.lgTone = tone;
     return Math.abs(this.tracker.target - v) > 0.01;
+  }
+
+  _setInteractive(on) {
+    const el = this.el;
+    if (on && !this._down) this._bindPress();
+    if (!on && this._down) {
+      el.removeEventListener('pointerdown', this._down);
+      el.removeEventListener('pointermove', this._move);
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.removeEventListener(ev, this._up);
+      this._down = this._move = this._up = null;
+      el.classList.remove('lg-interactive', 'lg-pressed');
+    }
   }
 
   _bindPress() {
@@ -265,24 +334,30 @@ export function applyGlass(el, options) { return new CssGlass(el, options); }
 
 /**
  * Apply glass to every element matching `selector`. Per-element options come from data
- * attributes: data-glass="clear|regular|thick", data-glass-tone="auto|light|dark",
- * data-glass-static (not interactive).
+ * attributes: data-glass="clear|regular|thick|physical", data-glass-tone="auto|light|dark",
+ * data-glass-static (not interactive). An element with a bad attribute is skipped with a warning.
  */
 export function autoGlass(selector = '[data-glass]', root = document) {
-  return [...root.querySelectorAll(selector)].map(el => applyGlass(el, {
-    preset: el.dataset.glass || 'regular',
-    tone: el.dataset.glassTone || 'auto',
-    interactive: !('glassStatic' in el.dataset),
-  }));
+  const out = [];
+  for (const el of root.querySelectorAll(selector)) {
+    try {
+      out.push(applyGlass(el, { preset: el.dataset.glass || 'regular', tone: el.dataset.glassTone || 'auto', interactive: !('glassStatic' in el.dataset) }));
+    } catch (err) { console.warn('[lensglass] autoGlass skipped', el, err.message); }
+  }
+  return out;
 }
 
-/** Make every CSS glass element's specular highlight follow the pointer. Returns a stop function. */
+/**
+ * Make CSS glass highlights follow the pointer (sets --lg-light on `root`; elements with their
+ * own setLight() keep it). Returns a stop function that also removes the variable.
+ */
 export function followPointerLight(root = document.documentElement) {
+  // with reduced motion the highlight stays put
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
   const on = e => {
     const a = Math.atan2(e.clientY - innerHeight / 2 + innerHeight * 0.6, e.clientX - innerWidth / 2 + innerWidth * 0.6) + Math.PI;
     root.style.setProperty('--lg-light', `${lightDeg(a).toFixed(1)}deg`);
-    for (const el of document.querySelectorAll('.lg')) el.style.removeProperty('--lg-light');
   };
   addEventListener('pointermove', on, { passive: true });
-  return () => removeEventListener('pointermove', on);
+  return () => { removeEventListener('pointermove', on); root.style.removeProperty('--lg-light'); };
 }

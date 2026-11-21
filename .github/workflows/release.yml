@@ -1,0 +1,40 @@
+name: Release
+
+# Push a tag like v0.1.0 to publish. Needs the NPM_TOKEN repository secret
+# (npm automation token with publish rights on the @mohirlab scope).
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write    # create the GitHub Release
+  id-token: write    # npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - name: Tag matches package version
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          test "v$v" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != package.json v$v"; exit 1; }
+      - run: npm run check
+      - name: Publish to npm
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm pack
+          notes="$(awk "/^## \\[${GITHUB_REF_NAME#v}\\]/{f=1;next} /^## \\[/{f=0} f" CHANGELOG.md)"
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "$notes" \
+            dist/lensglass.js dist/lensglass.min.js dist/lensglass.cjs dist/lensglass.iife.min.js *.tgz

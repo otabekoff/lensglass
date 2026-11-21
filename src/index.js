@@ -10,4 +10,4 @@ export { injectStyles, STYLES } from './css/styles.js';
 export { DEFAULTS, PRESETS, resolveParams } from './core/params.js';
 export { bakeDisplacement, lensOffset, profile, sdRoundBox, sizeFactor, ToneTracker, Spring } from './core/math.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.0';   // keep in sync with package.json (checked by scripts/check-dist.mjs and the tests)

@@ -5,6 +5,7 @@ import { GlassRenderer, MAX_SHAPES } from './renderer.js';
 import { resolveParams, PRESETS } from '../core/params.js';
 import { ToneTracker, Spring, luma255 } from '../core/math.js';
 import { injectStyles } from '../css/styles.js';
+import { CssGlassLayer } from '../css/css-layer.js';
 
 const LUM_W = 96, LUM_H = 64;
 
@@ -41,7 +42,7 @@ export class GlassLayer {
       const layer = new GlassLayer(o);
       try {
         layer.renderer = await GlassRenderer.create(layer.canvas);
-        layer.renderer.onLost = () => console.warn('[lensglass] GPU device lost');
+        layer.renderer.onLost = info => layer._onLost(info);
         layer._start();
         return layer;
       } catch (err) {
@@ -52,7 +53,6 @@ export class GlassLayer {
     } else if (o.fallback === 'none') {
       throw new Error('WebGPU is not supported in this browser');
     }
-    const { CssGlassLayer } = await import('../css/css-layer.js');
     return new CssGlassLayer(o);
   }
 
@@ -75,8 +75,9 @@ export class GlassLayer {
     this._dirty = true;
     this._visible = true;
 
-    const cs = getComputedStyle(this.container);
-    if (cs.position === 'static') this.container.style.position = 'relative';
+    // remember what we change on the container so destroy() can put it back
+    this._containerStyle = { position: this.container.style.position, isolation: this.container.style.isolation };
+    if (getComputedStyle(this.container).position === 'static') this.container.style.position = 'relative';
     this.container.style.isolation = 'isolate';
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'lg-canvas';
@@ -84,15 +85,14 @@ export class GlassLayer {
     Object.assign(this.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', zIndex: '-1', pointerEvents: 'none', display: 'block' });
     this.container.prepend(this.canvas);
 
-    this.bg = document.createElement('canvas');
-    this.bgCtx = this.bg.getContext('2d');
     this.lum = document.createElement('canvas'); this.lum.width = LUM_W; this.lum.height = LUM_H;
     this.lumCtx = this.lum.getContext('2d', { willReadFrequently: true });
     this._lumData = null; this._frame = 0;
 
     this._reducedMotion = mq('(prefers-reduced-motion: reduce)');
     this._reducedTransparency = mq('(prefers-reduced-transparency: reduce)');
-    this._reducedTransparency.addEventListener?.('change', () => this._applyParams());
+    this._onRT = () => this._applyParams();
+    this._reducedTransparency.addEventListener?.('change', this._onRT);
     this._applyParams();
     this.setBackdrop(o.backdrop, { animated: o.animated });
   }
@@ -102,28 +102,45 @@ export class GlassLayer {
   /** Draw glass under a DOM element (positioned inside the container). */
   bind(el, o = {}) {
     if (this.items.size >= MAX_SHAPES) throw new Error(`GlassLayer: at most ${MAX_SHAPES} glass shapes`);
+    for (const it of this.items) if (it.el === el) this._remove(it);
     const item = {
-      kind: 'el', el, radius: o.radius, tint: o.tint || null, interactive: o.interactive ?? true,
+      kind: 'el', el, radius: o.radius, tint: o.tint || null, interactive: false,
       pressScale: o.pressScale ?? 1.06, hoverGlow: o.hoverGlow ?? 0.25, press: new Spring(0, 420, 16), appear: new Spring(o.hidden ? 0 : 1, 120, 20),
-      tone: new ToneTracker(), px: 0, py: 0, rect: null, _r: null,
+      tone: new ToneTracker(), px: 0, py: 0, _r: null, applied: 1, userScale: el.style.scale,
     };
     el.classList.add('lg-bound');
-    if (item.interactive) {
+    this._setInteractive(item, o.interactive ?? true);
+    this.items.add(item);
+    return {
+      element: el,
+      update: (u = {}) => {
+        for (const k of ['radius', 'tint', 'pressScale', 'hoverGlow']) if (k in u) item[k] = u[k];
+        if ('radius' in u) item._r = null;
+        if ('hidden' in u) item.appear.t = u.hidden ? 0 : 1;
+        if ('interactive' in u) this._setInteractive(item, !!u.interactive);
+      },
+      show: () => { item.appear.t = 1; },
+      hide: () => { item.appear.t = 0; },
+      unbind: () => this._remove(item),
+    };
+  }
+
+  _setInteractive(item, on) {
+    const el = item.el;
+    if (on && !item.down) {
       item.down = e => { if (e.button > 0) return; item.press.t = 1; this._setPtr(item, e); };
       item.move = e => { this._setPtr(item, e); if (item.press.t === 0 && e.pointerType === 'mouse') item.press.t = item.hoverGlow; };
       item.up = e => { item.press.t = e?.type === 'pointerup' && e.pointerType === 'mouse' ? item.hoverGlow : 0; };
       el.addEventListener('pointerdown', item.down);
       el.addEventListener('pointermove', item.move);
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, item.up);
+    } else if (!on && item.down) {
+      el.removeEventListener('pointerdown', item.down);
+      el.removeEventListener('pointermove', item.move);
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.removeEventListener(ev, item.up);
+      item.down = item.move = item.up = null; item.press.t = 0;
     }
-    this.items.add(item);
-    return {
-      element: el,
-      update: (u = {}) => { Object.assign(item, u); },
-      show: () => { item.appear.t = 1; },
-      hide: () => { item.appear.t = 0; },
-      unbind: () => this._remove(item),
-    };
+    item.interactive = on;
   }
 
   /** Free-standing glass shape (no DOM). Geometry in CSS px relative to the container. */
@@ -156,6 +173,11 @@ export class GlassLayer {
    * frame; pass `{ animated: false }` for a canvas you only change occasionally (then call refresh()).
    */
   setBackdrop(src, { animated } = {}) {
+    // fresh 2D canvas: one cross-origin image taints a canvas for good, so never reuse it
+    const old = this.bg;
+    this.bg = document.createElement('canvas');
+    this.bg.width = old?.width || 1; this.bg.height = old?.height || 1;
+    this.bgCtx = this.bg.getContext('2d');
     this._animated = false;
     this._drawFn = null;
     if (typeof src === 'string') {
@@ -174,6 +196,8 @@ export class GlassLayer {
   refresh() { this._dirty = true; }
 
   destroy() {
+    if (this._destroyed) return;
+    this._destroyed = true;
     cancelAnimationFrame(this._raf);
     this._ro?.disconnect(); this._io?.disconnect();
     removeEventListener('pointermove', this._onWinPointer);
@@ -185,7 +209,24 @@ export class GlassLayer {
 
   // ------------------------------------------------------------------ internals
 
-  _teardownDom() { this.canvas.remove(); }
+  _teardownDom() {
+    this.canvas.remove();
+    this._reducedTransparency?.removeEventListener?.('change', this._onRT);
+    Object.assign(this.container.style, this._containerStyle);
+  }
+
+  async _onLost(info) {
+    if (this._destroyed || info?.reason === 'destroyed') return;
+    console.warn('[lensglass] GPU device lost, recreating:', info?.message || '');
+    try {
+      this.renderer = await GlassRenderer.create(this.canvas);
+      this.renderer.onLost = i => this._onLost(i);
+      this._dirty = true;
+      this._loop();
+    } catch (err) {
+      console.warn('[lensglass] could not recreate the GPU renderer:', err.message);
+    }
+  }
 
   _applyParams() {
     const rt = this._reducedTransparency?.matches ? PRESETS.reducedTransparency : {};
@@ -196,12 +237,9 @@ export class GlassLayer {
     if (!this.items.delete(item)) return;
     if (item.kind === 'el') {
       const el = item.el;
-      el.classList.remove('lg-bound'); el.style.removeProperty('--lg-fg'); el.style.scale = ''; delete el.dataset.lgTone;
-      if (item.down) {
-        el.removeEventListener('pointerdown', item.down);
-        el.removeEventListener('pointermove', item.move);
-        for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.removeEventListener(ev, item.up);
-      }
+      el.classList.remove('lg-bound'); el.style.removeProperty('--lg-fg'); delete el.dataset.lgTone;
+      if (item.applied !== 1) el.style.scale = item.userScale || '';   // only undo a press we left behind
+      this._setInteractive(item, false);
     }
   }
 
@@ -284,9 +322,9 @@ export class GlassLayer {
   _frameTick(now) {
     // offscreen: stop; the IntersectionObserver restarts the loop (rAF itself pauses in hidden tabs)
     if (!this._visible) { this._last = now; return; }
-    const dt = Math.min(0.05, (now - this._last) / 1000); this._last = now;
+    const dt = Math.max(0, Math.min(0.05, (now - this._last) / 1000)); this._last = now;
     const time = (now - this._time0) / 1000;
-    if (this.renderer.lost) return;
+    if (this._destroyed || this.renderer.lost) return;   // _onLost restarts the loop
 
     if (this._animated || this._dirty) {
       if (this._drawBackdrop(time)) {
@@ -311,8 +349,8 @@ export class GlassLayer {
       let x, y, w, h, r;
       if (it.kind === 'el') {
         const b = it.el.getBoundingClientRect();
-        const s = it.el.style.scale ? parseFloat(it.el.style.scale) || 1 : 1;
-        // undo our own press scale when measuring
+        // undo our own press scale (not the user's) when measuring
+        const s = it.applied || 1;
         w = b.width / s; h = b.height / s; x = b.left - c.left + (b.width - w) / 2; y = b.top - c.top + (b.height - h) / 2;
         if (it._r == null || it._rw !== w || it._rh !== h) { it._r = it.radius ?? parseRadius(it.el, w, h); it._rw = w; it._rh = h; }
         r = it._r;
@@ -340,7 +378,11 @@ export class GlassLayer {
         it.el.style.setProperty('--lg-fg', `${fg} ${fg} ${fg}`);
         const tone = dark > 0.5 ? 'dark' : 'light';
         if (it.el.dataset.lgTone !== tone) it.el.dataset.lgTone = tone;
-        it.el.style.scale = scale === 1 ? '' : String(scale);
+        if (scale !== it.applied) {
+          const user = parseFloat(it.userScale) || 1;
+          it.el.style.scale = scale === 1 ? (it.userScale || '') : String(user * scale);
+          it.applied = scale;
+        }
       } else it.onTone?.(dark);
     }
 

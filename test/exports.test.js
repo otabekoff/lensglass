@@ -27,9 +27,12 @@ test('package.json version matches VERSION', () => {
 
 test('package.json export targets exist', async () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  // source entries load in Node without a DOM (dist/ is checked by scripts/check-dist.mjs after a build)
   for (const [key, target] of Object.entries(pkg.exports)) {
     const file = typeof target === 'string' ? target : target.default;
+    if (!file.startsWith('./src/')) continue;
     await assert.doesNotReject(import(new URL(`../${file}`, import.meta.url)), key);
+    if (typeof target === 'object') assert.equal(target.types, './index.d.ts', `${key} has types`);
   }
 });
 

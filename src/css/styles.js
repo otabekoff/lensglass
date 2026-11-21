@@ -60,6 +60,10 @@ export const STYLES = /* css */`
 :where(.lg-interactive) { transition: scale .5s cubic-bezier(.3, 1.7, .5, 1), background-color .35s ease, color .25s ease; }
 :where(.lg-interactive:hover) { --lg-hover: .06; --lg-glow: .35; }
 :where(.lg-interactive.lg-pressed) { scale: 1.06; --lg-glow: 1; transition: scale .25s cubic-bezier(.3, 1.4, .5, 1); }
+/* dematerialized glass: the element's content stays, only the material goes */
+.lg.lg-hidden { background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.lg.lg-hidden::before, .lg.lg-hidden::after { opacity: 0; }
+:where(.lg)::after { transition: opacity .3s ease; }
 @media (prefers-reduced-transparency: reduce) {
   :where(.lg) { --lg-veil: .82 !important; }
 }
@@ -68,12 +72,14 @@ export const STYLES = /* css */`
 }
 `;
 
-let injected = false;
-export function injectStyles(doc = document) {
-  if (injected || doc.getElementById('lensglass-styles')) { injected = true; return; }
+const injected = new WeakSet();
+/** Add the base styles to a document once (each document / iframe gets its own copy). */
+export function injectStyles(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || injected.has(doc)) return;
+  injected.add(doc);
+  if (doc.getElementById('lensglass-styles')) return;
   const s = doc.createElement('style');
   s.id = 'lensglass-styles';
   s.textContent = STYLES;
-  doc.head.prepend(s);
-  injected = true;
+  (doc.head || doc.documentElement).prepend(s);
 }
