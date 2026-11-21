@@ -1,0 +1,47 @@
+{
+  "name": "lensglass",
+  "version": "0.1.0",
+  "description": "Apple-style Liquid Glass for the web: WebGPU lensing renderer plus a CSS/SVG route for live DOM.",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./core": "./src/core/math.js",
+    "./params": "./src/core/params.js",
+    "./css": "./src/css/glass-css.js",
+    "./gpu": "./src/gpu/glass-layer.js",
+    "./renderer": "./src/gpu/renderer.js"
+  },
+  "files": [
+    "src",
+    "index.d.ts",
+    "README.md",
+    "LICENSE",
+    "docs"
+  ],
+  "sideEffects": [
+    "./src/css/glass-css.js"
+  ],
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "start": "python -m http.server 5173"
+  },
+  "keywords": [
+    "liquid-glass",
+    "glassmorphism",
+    "webgpu",
+    "refraction",
+    "backdrop-filter",
+    "svg-filter",
+    "ui"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
