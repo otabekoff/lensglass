@@ -86,6 +86,7 @@ export class CssGlassLayer {
     const g = applyGlass(el, { preset: this._preset, params: this._overrides, interactive: o.interactive ?? true, radius: o.radius,
       tone: () => this._lumAt(el) ?? undefined });
     this.bound.set(el, g);
+    if (o.hidden) el.style.opacity = '0';
     return {
       element: el,
       update: u => g.update(u),

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Material That Bends Light · Lumen</title>
+<style>
+  :root { --bg: #fbfbfd; --ink: #1d1d1f; --sub: #6e6e73; --card: #f2f2f5; --rule: #e3e3e8; --accent: #0a84ff; }
+  body.dark { --bg: #0b0b0d; --ink: #f5f5f7; --sub: #98989f; --card: #1c1c1f; --rule: #2c2c30; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 19px/1.62 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; transition: background .4s, color .4s; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  svg { display: block; }
+  img { display: block; max-width: 100%; }
+
+  /* ---------------------------------------------------------------- floating nav capsule */
+  .nav { position: fixed; top: 14px; left: 50%; translate: -50% 0; z-index: 10; height: 54px; border-radius: 27px; padding: 0 7px 0 22px; display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100vw - 24px); }
+  .logo { font: 700 21px/1 "New York", "Iowan Old Style", Georgia, serif; letter-spacing: -.02em; margin-right: 14px; }
+  .links { display: flex; gap: 2px; }
+  .links a { height: 38px; padding: 0 14px; border-radius: 19px; display: flex; align-items: center; font-size: 14px; font-weight: 500; transition: background .2s; }
+  .links a:hover { background: rgb(var(--lg-fg) / .07); }
+  .links a.active { background: rgb(var(--lg-fg) / .1); font-weight: 600; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; transition: background .2s; }
+  .icon-btn:hover { background: rgb(var(--lg-fg) / .08); }
+  .icon-btn svg { width: 19px; height: 19px; }
+  .subscribe { height: 40px; padding: 0 18px; border-radius: 20px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; margin-left: 4px; }
+  @media (max-width: 760px) { .links { display: none; } }
+
+  /* ---------------------------------------------------------------- hero */
+  .hero { position: relative; height: min(92vh, 860px); min-height: 560px; overflow: hidden; }
+  .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero-card { position: absolute; left: max(24px, calc(50vw - 590px)); bottom: 40px; width: min(620px, calc(100vw - 48px)); border-radius: 34px; padding: 30px 34px 26px; }
+  .kicker { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 13px; background: rgb(var(--lg-fg) / .1); font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+  .hero-card h1 { font: 700 clamp(34px, 5vw, 54px)/1.04 -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.028em; margin: 14px 0 12px; }
+  .dek { font-size: 19px; line-height: 1.45; margin: 0 0 20px; opacity: .78; }
+  .byline { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .byline img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+  .byline span { opacity: .65; }
+  .credit { position: absolute; right: 18px; bottom: 14px; font-size: 11px; color: #fff; opacity: .8; text-shadow: 0 1px 4px #0008; }
+
+  /* ---------------------------------------------------------------- article body */
+  .layout { display: grid; grid-template-columns: 1fr minmax(0, 680px) 1fr; gap: 48px; padding: 72px 24px 40px; }
+  .toc { position: sticky; top: 96px; align-self: start; justify-self: end; width: 230px; border-radius: 24px; padding: 18px 10px 12px; font-size: 14px; }
+  .toc h4 { margin: 0 0 8px 12px; font-size: 11px; letter-spacing: .08em; opacity: .55; }
+  .toc a { display: block; padding: 8px 12px; border-radius: 12px; line-height: 1.3; opacity: .72; transition: background .25s, opacity .25s; }
+  .toc a.on { background: rgb(var(--lg-fg) / .09); opacity: 1; font-weight: 600; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 680px); justify-content: center; } .toc { display: none; } }
+  article p { margin: 0 0 1.15em; }
+  article p.lede::first-letter { float: left; font: 700 74px/.82 "New York", Georgia, serif; margin: 8px 10px 0 0; }
+  article h2 { font: 700 31px/1.15 -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.02em; margin: 1.9em 0 .6em; scroll-margin-top: 96px; }
+  figure { margin: 2em 0; }
+  figure img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 22px; }
+  figcaption { font-size: 14px; color: var(--sub); margin-top: 10px; line-height: 1.45; }
+  blockquote { margin: 2em 0; padding: 4px 0 4px 26px; border-left: 3px solid var(--accent); font: 600 27px/1.3 -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.015em; }
+  blockquote cite { display: block; margin-top: 12px; font: 500 14px/1.4 inherit; font-style: normal; color: var(--sub); letter-spacing: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 2em 0; }
+  .stat { background: var(--card); border-radius: 22px; padding: 20px; }
+  .stat b { display: block; font-size: 34px; letter-spacing: -.02em; line-height: 1.1; }
+  .stat span { font-size: 14px; color: var(--sub); line-height: 1.35; display: block; margin-top: 4px; }
+
+  /* ---------------------------------------------------------------- photo essay (dark band) */
+  .essay { background: #000; color: #f5f5f7; padding: 96px 24px; }
+  .essay header { max-width: 680px; margin: 0 auto 40px; }
+  .essay h2 { font-size: 40px; margin: 0 0 10px; letter-spacing: -.02em; line-height: 1.1; }
+  .essay header p { color: #a1a1a6; margin: 0; }
+  .grid { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 300px 300px; gap: 14px; }
+  .grid figure { margin: 0; position: relative; }
+  .grid figure:first-child { grid-row: span 2; }
+  .grid img { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 24px; }
+  .grid figcaption { position: absolute; left: 16px; bottom: 14px; color: #fff; font-size: 13px; font-weight: 600; text-shadow: 0 1px 6px #0009; margin: 0; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; grid-template-rows: none; } .grid figure { height: 260px; } .grid figure:first-child { grid-row: auto; } }
+
+  /* ---------------------------------------------------------------- related + footer */
+  .related { max-width: 1180px; margin: 0 auto; padding: 80px 24px 140px; }
+  .related h3 { font-size: 24px; margin: 0 0 20px; letter-spacing: -.01em; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+  .card { background: var(--card); border-radius: 26px; overflow: hidden; transition: transform .3s cubic-bezier(.3,1.4,.5,1); }
+  .card:hover { transform: translateY(-4px); }
+  .card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+  .card div { padding: 16px 20px 20px; }
+  .card small { color: var(--sub); font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+  .card b { display: block; font-size: 19px; line-height: 1.3; margin-top: 6px; letter-spacing: -.01em; }
+  footer { background: #000; color: #a1a1a6; font-size: 13px; padding: 40px 24px 120px; text-align: center; }
+
+  /* ---------------------------------------------------------------- reading toolbar + back to top */
+  .toolbar { position: fixed; left: 50%; bottom: 22px; translate: -50% 0; z-index: 10; height: 58px; border-radius: 29px; padding: 0 8px; display: flex; align-items: center; gap: 2px; }
+  .toolbar .icon-btn { width: 44px; height: 44px; }
+  .toolbar .icon-btn svg { width: 21px; height: 21px; }
+  .toolbar .icon-btn.saved { color: var(--accent); }
+  .vr { width: 1px; height: 26px; background: rgb(var(--lg-fg) / .15); margin: 0 6px; }
+  .listen { height: 42px; padding: 0 16px 0 6px; border-radius: 21px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+  .ring { width: 32px; height: 32px; position: relative; display: grid; place-items: center; }
+  .ring svg { position: absolute; inset: 0; width: 32px; height: 32px; rotate: -90deg; }
+  .ring .play { width: 12px; height: 12px; position: static; rotate: 0deg; }
+  .listen small { font-size: 12px; font-weight: 500; opacity: .6; }
+  .top-btn { position: fixed; right: 22px; bottom: 26px; z-index: 10; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; transition: opacity .3s, translate .4s cubic-bezier(.3,1.4,.5,1); }
+  .top-btn svg { width: 20px; height: 20px; }
+  .top-btn.hide { opacity: 0; translate: 0 20px; pointer-events: none; }
+  .font-pop { position: fixed; left: 50%; bottom: 92px; translate: -50% 0; z-index: 10; width: 280px; border-radius: 26px; padding: 16px; display: grid; gap: 12px; transition: opacity .25s, translate .35s cubic-bezier(.3,1.4,.5,1); }
+  .font-pop.hide { opacity: 0; translate: -50% 12px; pointer-events: none; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 3px; border-radius: 16px; background: rgb(var(--lg-fg) / .07); }
+  .seg button { height: 34px; border-radius: 13px; font-weight: 600; }
+  .seg button.on { background: rgb(var(--lg-fg) / .12); }
+</style>
+</head>
+<body>
+
+<nav class="nav" data-glass data-glass-static>
+  <a class="logo" href="#">Lumen</a>
+  <div class="links"><a href="#" class="active">Design</a><a href="#">Science</a><a href="#">Culture</a><a href="#">Technology</a></div>
+  <button class="icon-btn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.1" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></button>
+  <button class="icon-btn" id="theme" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg></button>
+  <button class="subscribe">Subscribe</button>
+</nav>
+
+<header class="hero">
+  <img src="https://picsum.photos/id/1036/2400/1500" alt="Snowy mountain ridge at dusk">
+  <div class="hero-card" id="heroCard">
+    <span class="kicker">DESIGN · ESSAY</span>
+    <h1>The Material That Bends Light</h1>
+    <p class="dek">Interfaces spent a decade pretending to be paper. Now they want to be glass again, and this time the glass has to think.</p>
+    <div class="byline"><img src="https://picsum.photos/id/64/80/80" alt=""><b>Mira Castell</b><span>· 21 November 2026 · 9 min read</span></div>
+  </div>
+  <div class="credit">Photograph: Lumen archive</div>
+</header>
+
+<div class="layout">
+  <aside class="toc" id="toc" data-glass data-glass-static>
+    <h4>IN THIS STORY</h4>
+    <a href="#s1" class="on">A short history of see-through</a>
+    <a href="#s2">Lensing, not blurring</a>
+    <a href="#s3">The layers you don’t notice</a>
+    <a href="#s4">When glass becomes a liability</a>
+    <a href="#s5">What comes next</a>
+  </aside>
+
+  <article id="article">
+    <p class="lede">Every few years the software on our screens decides what it is made of. For a while it was leather and brushed metal, then flat coloured paper, then frosted plastic that blurred whatever sat beneath it. The newest material is stranger than all of them: a clear, thick, slightly liquid glass that does not hide the content below so much as bend it.</p>
+    <p>The idea sounds decorative until you watch it move. A toolbar floats over a photograph; as you scroll, the edges of the bar catch the image and pull it around the rim, the way a drop of water on a phone screen magnifies the pixels under it. The middle of the bar stays almost perfectly clear. You can read through it, but you never forget it is there.</p>
+
+    <h2 id="s1">A short history of see-through</h2>
+    <p>Transparency in interfaces has always been a trade. Show too much of what is behind a control and the control disappears; show too little and the screen turns into a stack of opaque boxes. The first generation of translucent windows leaned on blur alone. Blur is cheap, forgiving and readable, but it also flattens everything into the same milky haze.</p>
+    <figure><img src="https://picsum.photos/id/1043/1400/875" alt="Morning light through a forest"><figcaption>Early translucent materials scattered light evenly. Newer ones concentrate it at the edges, the way real glass does.</figcaption></figure>
+    <p>What changed is not taste but horsepower. Rendering a convincing refraction means computing, for every pixel, where a ray of light would have come from had it travelled through a curved surface. A decade ago that was a party trick. Today a phone can do it for a dozen overlapping controls at the refresh rate of the display.</p>
+
+    <h2 id="s2">Lensing, not blurring</h2>
+    <p>The key word is lensing. Instead of smearing the background, the new material bends it. The flat top of a button passes light straight through; the curved rim compresses the surroundings into a thin, bright band. That band is what tells your eye where the edge is, without a border or a drop shadow doing the work.</p>
+    <blockquote>“The edge is drawn by the world behind it. That is the whole trick, and it is a very good trick.”<cite>Interface designer, in conversation</cite></blockquote>
+    <p>Lensing also changes how motion reads. When a menu grows out of a button, the glass does not fade in; the bending gradually increases until the shape has substance. When two controls drift close together, their edges merge like drops of mercury and split apart again as they separate.</p>
+
+    <h2 id="s3">The layers you don’t notice</h2>
+    <p>Look closely and the material turns out to be a stack. A soft shadow underneath, darker when there is text below and almost absent over a night sky. The refraction itself, with a whisper of colour fringing on the steepest part of the rim. A light frost so that busy content does not compete with labels. A fill that quietly flips from light to dark as the background changes. A specular highlight that slides around the edge when the device tilts.</p>
+    <div class="stats">
+      <div class="stat"><b>9</b><span>separate layers in a single glass control</span></div>
+      <div class="stat"><b>2</b><span>variants: regular for text, clear for media</span></div>
+      <div class="stat"><b>120</b><span>frames per second the effect has to hold</span></div>
+    </div>
+    <p>None of those layers is new on its own. What is new is that each one adapts to the content behind it, continuously, so the same button looks right over a white page, a black video and a field of saturated colour.</p>
+  </article>
+  <div></div>
+</div>
+
+<section class="essay" id="s4">
+  <header>
+    <h2>When glass becomes a liability</h2>
+    <p>Scroll through this section and watch the navigation and toolbar: over a dark page they switch to dark glass with light glyphs.</p>
+  </header>
+  <div class="grid">
+    <figure><img src="https://picsum.photos/id/1069/1400/1000" alt="Jellyfish in dark water"><figcaption>Busy, high-contrast media is where clear glass needs a dimming layer.</figcaption></figure>
+    <figure><img src="https://picsum.photos/id/1050/900/600" alt="Night coastline"><figcaption>Low light: shadows nearly vanish.</figcaption></figure>
+    <figure><img src="https://picsum.photos/id/1039/900/600" alt="Waterfall"><figcaption>Motion behind glass stays legible.</figcaption></figure>
+  </div>
+</section>
+
+<div class="layout" style="padding-top:56px">
+  <div></div>
+  <article>
+    <p>The risk with any expressive material is that it upstages the content it was meant to frame. Glass that bends too much becomes a kaleidoscope; glass that adapts too eagerly flickers between light and dark as you scroll past a striped image. The best implementations are conservative: thresholds with hysteresis, large panels that change slowly, small buttons that change quickly.</p>
+    <h2 id="s5">What comes next</h2>
+    <p>The web is catching up. Browsers can already refract a live page through an SVG displacement map, and WebGPU can render the full material over images and video. The hard part is no longer the optics. It is restraint: knowing when a control should be glass at all, and when it should simply be a button.</p>
+    <p>For now, the material is a reminder that interfaces are physical even when they are not. Light still has to come from somewhere. The glass just makes you notice.</p>
+  </article>
+  <div></div>
+</div>
+
+<section class="related">
+  <h3>More from Lumen</h3>
+  <div class="cards">
+    <a class="card" href="#"><img src="https://picsum.photos/id/1018/800/500" alt=""><div><small>SCIENCE</small><b>How a raindrop focuses a city skyline</b></div></a>
+    <a class="card" href="#"><img src="https://picsum.photos/id/1025/800/500" alt=""><div><small>CULTURE</small><b>The quiet return of skeuomorphic sound</b></div></a>
+    <a class="card" href="#"><img src="https://picsum.photos/id/1080/800/500" alt=""><div><small>TECHNOLOGY</small><b>Rendering at 120 Hz on a battery budget</b></div></a>
+  </div>
+</section>
+<footer>Lumen is a fictional magazine made to demonstrate lensglass. Photographs via picsum.photos.</footer>
+
+<div class="font-pop hide" id="fontPop" data-glass data-glass-static>
+  <div class="seg" id="sizes"><button data-s="17">A</button><button data-s="19" class="on" style="font-size:18px">A</button><button data-s="22" style="font-size:22px">A</button></div>
+  <div class="seg" id="faces"><button data-f="sans" class="on">Sans</button><button data-f="serif" style="font-family:Georgia,serif">Serif</button><button data-f="mono" style="font-family:ui-monospace,monospace">Mono</button></div>
+</div>
+
+<div class="toolbar" data-glass data-glass-static>
+  <button class="icon-btn" id="fontBtn" aria-label="Text settings"><svg viewBox="0 0 24 24"><path d="M3 18 8 6l5 12M4.6 14.5h6.8M15 18l3.5-8.5L22 18M16 15.5h5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="icon-btn" id="save" aria-label="Save"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.5L5.5 20.5v-16a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></button>
+  <button class="icon-btn" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11v8.5h12V11" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <span class="vr"></span>
+  <button class="listen" id="listen"><span class="ring"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" stroke="currentColor" stroke-opacity=".18" stroke-width="2.5" fill="none"/><circle id="prog" cx="16" cy="16" r="14" stroke="#0a84ff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="88"/></svg><svg class="play" viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z" fill="currentColor"/></svg></span><span>Listen <small id="left">9 min left</small></span></button>
+</div>
+<button class="top-btn hide" id="topBtn" data-glass aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 20V5M5.5 11 12 4.5l6.5 6.5" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
+<script type="module">
+  import { autoGlass, applyGlass, followPointerLight } from '../src/index.js';
+
+  autoGlass();
+  // a big card over a photo reads better with more frost and a stronger veil (as Apple does for large glass)
+  applyGlass(document.getElementById('heroCard'), { interactive: false, params: { frost: 18, veil: 0.5, refraction: 1.2 } });
+  followPointerLight();
+
+  const $ = s => document.querySelector(s);
+  // reading progress
+  const prog = $('#prog'), left = $('#left'), art = document.documentElement;
+  const onScroll = () => {
+    const p = Math.min(1, scrollY / (art.scrollHeight - innerHeight));
+    prog.style.strokeDashoffset = 88 * (1 - p);
+    left.textContent = p > .98 ? 'Done' : `${Math.max(1, Math.round(9 * (1 - p)))} min left`;
+    $('#topBtn').classList.toggle('hide', scrollY < innerHeight);
+  };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  // table of contents follows the section in view
+  const links = [...document.querySelectorAll('#toc a')];
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+  }), { rootMargin: '-30% 0px -60% 0px' });
+  for (const a of links) { const t = document.querySelector(a.getAttribute('href')); if (t) io.observe(t); }
+
+  $('#topBtn').onclick = () => scrollTo({ top: 0 });
+  $('#save').onclick = e => e.currentTarget.classList.toggle('saved');
+  $('#theme').onclick = () => document.body.classList.toggle('dark');
+  $('#fontBtn').onclick = e => { e.stopPropagation(); $('#fontPop').classList.toggle('hide'); };
+  document.addEventListener('click', e => { if (!e.target.closest('#fontPop')) $('#fontPop').classList.add('hide'); });
+  $('#sizes').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#sizes button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('article').forEach(a => (a.style.fontSize = b.dataset.s + 'px'));
+  };
+  $('#faces').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#faces button').forEach(x => x.classList.toggle('on', x === b));
+    const f = { sans: '', serif: '"New York", Georgia, serif', mono: 'ui-monospace, Menlo, Consolas, monospace' }[b.dataset.f];
+    document.querySelectorAll('article').forEach(a => (a.style.fontFamily = f));
+  };
+  let playing = false;
+  $('#listen').onclick = () => {
+    playing = !playing;
+    $('#listen .play').innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/>' : '<path d="M6 3.5v17l15-8.5z" fill="currentColor"/>';
+  };
+</script>
+</body>
+</html>

@@ -27,6 +27,7 @@ export class GlassLayer {
    * @param {object} o
    * @param {HTMLElement} o.container element the glass canvas fills (becomes the backdrop)
    * @param {BackdropSource} o.backdrop
+   * @param {boolean} [o.animated] re-upload the backdrop every frame (default: true for video/canvas/function)
    * @param {'cover'|'contain'|'fill'} [o.fit]
    * @param {string|object} [o.preset] 'regular' | 'clear' | 'thick' | 'physical' | partial params
    * @param {object} [o.params] parameter overrides
@@ -93,7 +94,7 @@ export class GlassLayer {
     this._reducedTransparency = mq('(prefers-reduced-transparency: reduce)');
     this._reducedTransparency.addEventListener?.('change', () => this._applyParams());
     this._applyParams();
-    this.setBackdrop(o.backdrop);
+    this.setBackdrop(o.backdrop, { animated: o.animated });
   }
 
   // ------------------------------------------------------------------ public API
@@ -103,7 +104,7 @@ export class GlassLayer {
     if (this.items.size >= MAX_SHAPES) throw new Error(`GlassLayer: at most ${MAX_SHAPES} glass shapes`);
     const item = {
       kind: 'el', el, radius: o.radius, tint: o.tint || null, interactive: o.interactive ?? true,
-      pressScale: o.pressScale ?? 1.06, press: new Spring(0, 420, 16), appear: new Spring(1, 120, 20),
+      pressScale: o.pressScale ?? 1.06, press: new Spring(0, 420, 16), appear: new Spring(o.hidden ? 0 : 1, 120, 20),
       tone: new ToneTracker(), px: 0, py: 0, rect: null, _r: null,
     };
     el.classList.add('lg-bound');
@@ -150,8 +151,11 @@ export class GlassLayer {
   setPreset(preset, overrides) { this._preset = preset; if (overrides) this._overrides = { ...overrides }; this._applyParams(); }
   setLight(mode) { this.light = mode; }
 
-  /** Replace the backdrop source. */
-  setBackdrop(src) {
+  /**
+   * Replace the backdrop source. Videos, canvases and draw functions are re-uploaded every
+   * frame; pass `{ animated: false }` for a canvas you only change occasionally (then call refresh()).
+   */
+  setBackdrop(src, { animated } = {}) {
     this._animated = false;
     this._drawFn = null;
     if (typeof src === 'string') {
@@ -161,6 +165,7 @@ export class GlassLayer {
     this.source = src || null;
     if (typeof src === 'function') { this._drawFn = src; this._animated = true; }
     else if (src instanceof HTMLVideoElement || src instanceof HTMLCanvasElement) this._animated = true;
+    if (animated !== undefined) this._animated = animated;
     if (src instanceof HTMLImageElement && !src.complete) src.addEventListener('load', () => this.refresh(), { once: true });
     this.refresh();
   }

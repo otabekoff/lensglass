@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demos · lensglass</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; -webkit-font-smoothing: antialiased;
+         background: radial-gradient(70% 60% at 15% 0%, #ffe3cc, transparent 60%), radial-gradient(60% 60% at 100% 30%, #d9e6ff, transparent 60%), #f5f5f7; }
+  main { max-width: 1120px; margin: 0 auto; padding: 72px 24px 80px; }
+  h1 { font: 700 48px/1.05 -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.03em; margin: 0 0 12px; }
+  .lead { color: #6e6e73; font-size: 19px; max-width: 640px; margin: 0 0 44px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; }
+  a.card { display: block; color: inherit; text-decoration: none; background: #fff; border-radius: 28px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); transition: transform .35s cubic-bezier(.3,1.4,.5,1), box-shadow .35s; }
+  a.card:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgb(0 0 0 / .05), 0 18px 44px rgb(0 0 0 / .1); }
+  .thumb { height: 210px; position: relative; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .glassy { position: absolute; border-radius: 999px; background: rgb(255 255 255 / .28); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), 0 6px 18px rgb(0 0 0 / .15); backdrop-filter: blur(6px) saturate(1.5); -webkit-backdrop-filter: blur(6px) saturate(1.5); }
+  .body { padding: 18px 22px 22px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #6e6e73; background: #f2f2f5; border-radius: 8px; padding: 3px 8px; }
+  h2 { font-size: 21px; margin: 10px 0 4px; letter-spacing: -.01em; }
+  .body p { margin: 0; color: #6e6e73; font-size: 15px; line-height: 1.45; }
+  .more { margin-top: 48px; color: #6e6e73; font-size: 14px; }
+  .more a { color: #0a84ff; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>lensglass demos</h1>
+  <p class="lead">Realistic interfaces built with the library: no lab panel, just the material doing its job. Each demo states which route it uses.</p>
+  <div class="grid">
+    <a class="card" href="macos.html">
+      <div class="thumb" style="background:linear-gradient(155deg,#f4ead2 0%,#cfe3ee 35%,#3f8ede 70%,#0d49c7)">
+        <span class="glassy" style="left:16px;top:16px;width:74px;height:74px;border-radius:18px"></span>
+        <span class="glassy" style="left:98px;top:16px;width:74px;height:74px;border-radius:18px;background:rgb(40 110 230 / .55)"></span>
+        <span class="glassy" style="right:14px;top:16px;width:128px;height:30px"></span>
+        <span class="glassy" style="right:14px;top:54px;width:60px;height:60px;border-radius:50%"></span>
+        <span class="glassy" style="right:82px;top:54px;width:60px;height:60px;border-radius:50%"></span>
+        <span class="glassy" style="left:50%;bottom:10px;width:300px;height:38px;margin-left:-150px;border-radius:14px"></span>
+      </div>
+      <div class="body"><span class="tag">WEBGPU + CSS</span><h2>Desktop</h2><p>A Tahoe-style desktop: widgets, Control Center, dock with sliding tooltips, glass menus and Spotlight. Original wallpaper and icons.</p></div>
+    </a>
+    <a class="card" href="article.html">
+      <div class="thumb"><img src="https://picsum.photos/id/1036/700/420" alt="">
+        <span class="glassy" style="left:50%;top:12px;width:250px;height:30px;margin-left:-125px"></span>
+        <span class="glassy" style="left:16px;bottom:16px;width:200px;height:90px;border-radius:20px"></span>
+        <span class="glassy" style="left:50%;bottom:12px;width:150px;height:32px;margin-left:-20px"></span>
+      </div>
+      <div class="body"><span class="tag">CSS · LIVE DOM</span><h2>Lumen magazine</h2><p>A long-form article with a floating nav capsule, glass hero card, sticky contents, reading toolbar and a dark photo essay.</p></div>
+    </a>
+    <a class="card" href="music.html">
+      <div class="thumb" style="background:linear-gradient(160deg,#e9b8d8,#7d8ff0 60%,#3a4fd8)">
+        <span style="position:absolute;inset:18px 18px 0;border-radius:16px 16px 0 0;background:#fff;overflow:hidden"><img src="https://picsum.photos/id/1080/700/300" alt="" style="height:96px"></span>
+        <span class="glassy" style="left:24px;top:24px;width:90px;bottom:0;border-radius:12px"></span>
+        <span class="glassy" style="left:140px;right:30px;bottom:12px;height:30px"></span>
+      </div>
+      <div class="body"><span class="tag">CSS · LIVE DOM</span><h2>Tempo music app</h2><p>A desktop app window with a floating inset sidebar, toolbar capsules and a mini player over scrolling artwork. Light and dark.</p></div>
+    </a>
+    <a class="card" href="photos.html">
+      <div class="thumb" style="background:#e9e6ef;display:grid;place-items:center">
+        <span style="width:120px;height:196px;border-radius:24px;background:#1b1b1d;padding:5px;display:block;margin-top:24px"><span style="display:block;height:100%;border-radius:20px;overflow:hidden;position:relative"><img src="https://picsum.photos/id/1043/240/400" alt=""><span class="glassy" style="left:6px;bottom:8px;width:70px;height:20px"></span><span class="glassy" style="right:6px;bottom:8px;width:20px;height:20px"></span></span></span>
+      </div>
+      <div class="body"><span class="tag">CSS · LIVE DOM</span><h2>Photos on iPhone</h2><p>iPhone-sized screen with a glass tab bar, search circle and segmented control over a scrolling grid, plus a clear-glass viewer.</p></div>
+    </a>
+  </div>
+  <p class="more">Technical examples: <a href="../examples/gpu.html">WebGPU route</a> · <a href="../examples/css.html">CSS route</a> · <a href="../lab/">Lab with every parameter</a></p>
+</main>
+</body>
+</html>
