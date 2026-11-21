@@ -109,7 +109,8 @@ test/          node:test unit tests for the core math
 
 ```powershell
 npm start      # serves on http://localhost:5173 (python http.server)
-npm test       # unit tests (Node 18+)
+npm test       # unit tests (Node 22+)
+npm run typecheck  # validate index.d.ts
 ```
 
 ## Limits

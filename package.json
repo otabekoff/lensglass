@@ -28,7 +28,8 @@
     "./src/css/glass-css.js"
   ],
   "scripts": {
-    "test": "node --test \"test/**/*.test.js\"",
+    "test": "node --test",
+    "typecheck": "tsc -p tsconfig.json",
     "start": "python -m http.server 5173"
   },
   "keywords": [
@@ -42,6 +43,10 @@
   ],
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@webgpu/types": "^0.1.74",
+    "typescript": "^5.9.3"
   }
 }
